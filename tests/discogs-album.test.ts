@@ -30,7 +30,11 @@ test("catalog search accepts unique matching masters and rejects ambiguous or un
     year: "2012",
   };
   let requests = 0;
-  async function lookup(results: unknown[], key = "fixture") {
+  async function lookup(
+    results: unknown[],
+    key = "fixture",
+    fetchCatalogOnline = true,
+  ) {
     resetScheduler();
     return findDiscogsAlbum(
       "good kid, m.A.A.d city (Deluxe)",
@@ -44,6 +48,7 @@ test("catalog search accepts unique matching masters and rejects ambiguous or un
         assert.doesNotMatch(url.searchParams.get("q")!, /deluxe/i);
         return Response.json({ results });
       },
+      { fetchCatalogOnline },
     );
   }
   const unrelated = {
@@ -51,11 +56,14 @@ test("catalog search accepts unique matching masters and rejects ambiguous or un
     id: 2,
     title: "Someone Else - Good Kid, M.A.A.D City",
   };
+  assert.equal(await lookup([match], "fixture", false), null);
+  assert.equal(requests, 0);
   assert.deepEqual(await lookup([unrelated, match]), {
     genres: ["Hip Hop"],
     styles: ["Conscious"],
     year: 2012,
   });
+  assert.equal(await lookup([], "fixture", false), null);
   assert.equal((await lookup([], "other-account"))?.year, 2012);
   assert.equal(requests, 1);
   now += discogsCacheTtl;

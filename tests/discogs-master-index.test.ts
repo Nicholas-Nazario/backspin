@@ -16,6 +16,7 @@ import {
   resolveMasterYear,
   resolveMissingMasterYears,
 } from "../lib/year-data";
+import { spotifyRecommendations } from "../lib/spotify-recommendations";
 import { importDiscogsMasters } from "../scripts/import-discogs-masters";
 
 test("import preserves unknown masters and prefers snapshot metadata over live results", async () => {
@@ -120,6 +121,52 @@ test("import preserves unknown masters and prefers snapshot metadata over live r
         unexpectedFetch,
       ),
       null,
+    );
+
+    const localPicks = await spotifyRecommendations(
+      [
+        {
+          id: 10,
+          instance_id: 10,
+          basic_information: {
+            title: "On the shelf",
+            artists: [{ name: "Shelf Artist" }],
+            styles: ["Ambient"],
+          },
+        },
+      ],
+      [
+        {
+          albumId: "snapshot-match",
+          album: "Echo & Tape",
+          artists: ["Example"],
+          playedAt: "2026-11-22T16:00:00Z",
+        },
+        {
+          albumId: "snapshot-miss",
+          album: "Outside the snapshot",
+          artists: ["Another Artist"],
+          playedAt: "2026-11-22T15:00:00Z",
+        },
+      ],
+      { masters: {} },
+      token,
+      signal,
+      (title, artists, token, signal, _, options) =>
+        findDiscogsAlbum(
+          title,
+          artists,
+          token,
+          signal,
+          unexpectedFetch,
+          options,
+        ),
+      { fetchCatalogOnline: false },
+    );
+    assert.equal(localPicks.warning, undefined);
+    assert.deepEqual(
+      localPicks.recommended[0].matches.map(({ play }) => play.albumId),
+      ["snapshot-match"],
     );
 
     await writeFile(input, gzipSync('<masters><master id="9">'));

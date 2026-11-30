@@ -28,6 +28,11 @@ export type CatalogTimings = {
   liveDiscogsErrors: number;
 };
 
+export type CatalogLookupOptions = {
+  timings?: CatalogTimings;
+  fetchCatalogOnline?: boolean;
+};
+
 function debugCatalogOutcome(
   outcome: string,
   title: string,
@@ -49,7 +54,7 @@ export async function findDiscogsAlbum(
   token: Token,
   signal: AbortSignal,
   fetcher: typeof fetch = fetch,
-  timings?: CatalogTimings,
+  { timings, fetchCatalogOnline = true }: CatalogLookupOptions = {},
 ): Promise<CatalogAlbum | null> {
   if (!artistKeys(artists).length) return null;
   const snapshotStarted = performance.now();
@@ -70,6 +75,7 @@ export async function findDiscogsAlbum(
   }
   if (timings) timings.snapshotMisses++;
   debugCatalogOutcome("snapshot-miss", title, artists);
+  if (!fetchCatalogOnline) return null;
   const album = albumTitle(title);
   const params = new URLSearchParams({
     type: "master",

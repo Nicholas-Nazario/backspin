@@ -1,6 +1,8 @@
 import "./style.css";
 import type { Viewport } from "next";
 import { CollectionSourceProvider } from "./collection/collection-source";
+import { CatalogPreferenceProvider } from "./spotify/catalog-preference";
+
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -18,7 +20,9 @@ export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <CollectionSourceProvider>{children}</CollectionSourceProvider>
+        <CollectionSourceProvider>
+          <CatalogPreferenceProvider>{children}</CatalogPreferenceProvider>
+        </CollectionSourceProvider>
       </body>
     </html>
   );

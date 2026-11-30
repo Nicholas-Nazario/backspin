@@ -8,6 +8,7 @@ import {
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
 import { useCollectionSource } from "../collection/collection-source";
+import { useCatalogPreference } from "../spotify/catalog-preference";
 import type { SpotifyReturnPath } from "../../lib/spotify-session";
 import styles from "./settings-menu.module.css";
 import interaction from "./interaction.module.css";
@@ -46,6 +47,7 @@ export function SettingsMenu({
 }) {
   const details = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
+  const { fetchCatalogOnline, setFetchCatalogOnline } = useCatalogPreference();
   const collectionSource = useCollectionSource();
   const sourceUsername = collectionSource?.username;
   const sourceInput = useRef<HTMLInputElement>(null);
@@ -107,6 +109,31 @@ export function SettingsMenu({
             {notice}
           </p>
         )}
+        <section
+          className={styles.service}
+          aria-labelledby="explore-preference"
+        >
+          <h3 id="explore-preference">Explore</h3>
+          <label className={styles.catalogPreference}>
+            <span>Fetch catalog metadata online</span>
+            <input
+              className={styles.catalogSwitchInput}
+              role="switch"
+              type="checkbox"
+              checked={fetchCatalogOnline}
+              onChange={(event) =>
+                setFetchCatalogOnline(event.currentTarget.checked)
+              }
+              aria-describedby="catalog-preference-hint"
+            />
+            <span className={styles.catalogSwitchTrack} aria-hidden="true" />
+          </label>
+          <p id="catalog-preference-hint" className={styles.hint}>
+            Online lookups can find more matches but take longer. Turn them off
+            for faster picks using your selected shelf and a catalog snapshot
+            that may be incomplete or out of date.
+          </p>
+        </section>
         {discogsUsername && collectionSource && (
           <section
             className={styles.service}

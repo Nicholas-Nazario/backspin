@@ -1,6 +1,6 @@
 import { albumKey } from "./album-matching";
 import type { Entry } from "./collection";
-import { findDiscogsAlbum, type CatalogTimings } from "./discogs-album";
+import { findDiscogsAlbum, type CatalogLookupOptions } from "./discogs-album";
 import { UpstreamError, type Token } from "./discogs";
 import {
   missingCatalogAlbums,
@@ -17,7 +17,7 @@ export async function spotifyRecommendations(
   token: Token,
   signal: AbortSignal,
   findAlbum?: typeof findDiscogsAlbum,
-  timings?: CatalogTimings,
+  catalogOptions?: CatalogLookupOptions,
 ) {
   const catalog = new Map<string, CatalogAlbum>();
   let warning: string | undefined;
@@ -30,7 +30,7 @@ export async function spotifyRecommendations(
         token,
         signal,
         undefined,
-        timings,
+        catalogOptions,
       );
       if (album) catalog.set(albumKey(play.album, play.artists), album);
     } catch (error) {

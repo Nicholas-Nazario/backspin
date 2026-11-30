@@ -206,6 +206,10 @@ try {
     if (pickRequests <= 2)
       assert.equal(params.get("refresh"), pickRequests === 1 ? null : "1");
     assert.equal(params.get("username"), pickRequests === 3 ? "tosker" : null);
+    const online = params.get("catalogOnline");
+    assert.equal(online, pickRequests === 5 ? "0" : "1");
+    if (pickRequests === 5) assert.equal(params.get("refresh"), "1");
+    if (pickRequests === 6) assert.equal(params.get("refresh"), null);
     if (pickRequests === 1) await initialPicks;
     const results = await spotifyRecommendations(
       releases,
@@ -232,7 +236,11 @@ try {
       { masters: yearResolved ? { 6: 2014 } : {} },
       { key: "fixture", secret: "fixture" },
       new AbortController().signal,
-      async () => ({ genres: ["Jazz"], styles: ["Ambient"], year: 2012 }),
+      async (_title, _artists, _token, _signal, _fetcher, options) =>
+        options?.fetchCatalogOnline
+          ? { genres: ["Jazz"], styles: ["Ambient"], year: 2012 }
+          : null,
+      { fetchCatalogOnline: online === "1" },
     );
     await route.fulfill({ json: results });
   });
@@ -459,6 +467,60 @@ try {
   await tuner.click();
   await expect(recommended).toBeVisible();
   assert.equal(pickRequests, 4);
+
+  const catalogPreference = page.getByRole("switch", {
+    name: "Fetch catalog metadata online",
+  });
+  const refreshPicks = page.getByRole("button", { name: "Refresh picks" });
+  const collectionTab = page.getByRole("link", {
+    name: "Collection",
+    exact: true,
+  });
+  await settings.click();
+  await expect(catalogPreference).toBeChecked();
+  await catalogPreference.focus();
+  await catalogPreference.press("Space");
+  await expect(catalogPreference).not.toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(recommended).toBeVisible();
+  await refreshPicks.click();
+  await expect(shelf.getByRole("article")).toHaveCount(2);
+  await expect(
+    recommended.getByRole("link", { name: "Unowned Album", exact: true }),
+  ).toHaveCount(0);
+  assert.equal(pickRequests, 5);
+
+  await collectionTab.click();
+  await connectionsTab.click();
+  await expect(refreshPicks).toBeVisible();
+  assert.equal(pickRequests, 5);
+
+  await collectionTab.click();
+  await settings.click();
+  await page
+    .getByText("Fetch catalog metadata online", { exact: true })
+    .click();
+  await expect(catalogPreference).toBeChecked();
+  await page.keyboard.press("Escape");
+  await connectionsTab.click();
+  await expect(tuner).toBeEnabled();
+  await expect(refreshPicks).toBeHidden();
+  await tuner.click();
+  await expect(
+    recommended
+      .getByRole("link", { name: "Unowned Album", exact: true })
+      .first(),
+  ).toBeVisible();
+  assert.equal(pickRequests, 6);
+
+  await settings.click();
+  await catalogPreference.focus();
+  await catalogPreference.press("Space");
+  await expect(catalogPreference).not.toBeChecked();
+  await page.reload();
+  await settings.click();
+  await expect(catalogPreference).toBeVisible();
+  await expect(catalogPreference).not.toBeChecked();
 
   await page.context().clearCookies();
   await page.goto(baseURL);
