@@ -14,6 +14,7 @@ import { useCollectionSource } from "../collection/collection-source";
 import { useCollection } from "../collection/use-collection";
 import { useMasterYears } from "../collection/use-master-years";
 import { useTypedText } from "../components/use-typed-text";
+import { useCatalogPreference } from "./catalog-preference";
 import { ExploreHelp } from "./explore-help";
 import { SpotifyResults } from "./spotify-results";
 import styles from "./spotify-picks.module.css";
@@ -29,7 +30,14 @@ type Status =
 type Connection = { key: string; expires: number };
 
 // Keep one completed result in browser memory across navigation.
-let savedPicks: { key: string; username: string; results: Results } | undefined;
+let savedPicks:
+  | {
+      key: string;
+      username: string;
+      fetchCatalogOnline: boolean;
+      results: Results;
+    }
+  | undefined;
 
 export function SpotifyPicks({
   connection,
@@ -53,13 +61,15 @@ function SpotifyCollectionPicks({
   connection: Connection | null;
   username: string;
 }) {
+  const { fetchCatalogOnline } = useCatalogPreference();
   const collection = useCollection(username);
   const lookup = useMasterYears(collection.entries, collection.loading);
   const [status, setStatus] = useState<Status>(() =>
     connection &&
     connection.expires > Date.now() &&
     savedPicks?.key === connection.key &&
-    savedPicks.username === username
+    savedPicks.username === username &&
+    savedPicks.fetchCatalogOnline === fetchCatalogOnline
       ? { phase: "ready", results: savedPicks.results, yearProgress: 0 }
       : { phase: "idle" },
   );
@@ -86,23 +96,26 @@ function SpotifyCollectionPicks({
     request.current = controller;
     setStatus({ phase: "loading" });
     try {
-      const params = new URLSearchParams();
+      const params = new URLSearchParams({
+        catalogOnline: fetchCatalogOnline ? "1" : "0",
+      });
       if (refresh) params.set("refresh", "1");
       if (username) params.set("username", username);
-      const query = params.toString();
-      const response = await fetch(
-        query ? `/api/spotify/recent?${query}` : "/api/spotify/recent",
-        {
-          method: "POST",
-          cache: "no-store",
-          signal: controller.signal,
-        },
-      );
+      const response = await fetch(`/api/spotify/recent?${params}`, {
+        method: "POST",
+        cache: "no-store",
+        signal: controller.signal,
+      });
       const data = await response.json();
       if (controller.signal.aborted) return;
       if (response.ok) {
         if (connection && connection.expires > Date.now())
-          savedPicks = { key: connection.key, username, results: data };
+          savedPicks = {
+            key: connection.key,
+            username,
+            fetchCatalogOnline,
+            results: data,
+          };
         setStatus({
           phase: "ready",
           results: data,

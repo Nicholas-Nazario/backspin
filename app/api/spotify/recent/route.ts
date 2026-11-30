@@ -41,11 +41,17 @@ export async function POST(request: Request) {
   if (username !== null && !isDiscogsCollectionUsername(username))
     return reply({ error: "Enter a valid Discogs username." }, 400);
 
+  const catalogOnline = params.get("catalogOnline");
+  if (catalogOnline !== null && catalogOnline !== "0" && catalogOnline !== "1")
+    return reply({ error: "Choose a valid catalog lookup setting." }, 400);
+
+  const fetchCatalogOnline = catalogOnline !== "0";
   const collectionUsername = username ?? discogs.username;
   const scope = {
     ...spotifyConnectionScope(discogs, spotify),
     collectionUsername,
     snapshotDate: masterSnapshotDate(),
+    fetchCatalogOnline,
   };
   const userId = discogs.userId;
   function eligiblePicks(
@@ -159,7 +165,7 @@ export async function POST(request: Request) {
       discogs.token,
       signal,
       undefined,
-      catalogTimings,
+      { timings: catalogTimings, fetchCatalogOnline },
     );
     signal.throwIfAborted();
     cacheSpotifyPicks(

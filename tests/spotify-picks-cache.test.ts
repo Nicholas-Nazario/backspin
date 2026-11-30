@@ -13,6 +13,7 @@ test("completed picks are scoped to the connection and collection and expire aft
   const scope = {
     key: "fixture",
     collectionUsername: "listener",
+    fetchCatalogOnline: true,
     expires: now + spotifyPicksTtl * 2,
   };
   const picks = {
@@ -31,6 +32,10 @@ test("completed picks are scoped to the connection and collection and expire aft
     readSpotifyPicks({ ...scope, collectionUsername: "tosker" }, now),
     undefined,
   );
+  assert.equal(
+    readSpotifyPicks({ ...scope, fetchCatalogOnline: false }, now),
+    undefined,
+  );
   assert.equal(readSpotifyPicks(scope, now + spotifyPicksTtl), undefined);
 });
 
@@ -39,6 +44,7 @@ test("partial results are not cached and connection expiry takes precedence", ()
   const scope = {
     key: "ending",
     collectionUsername: "listener",
+    fetchCatalogOnline: true,
     expires: now + 1000,
   };
   const picks = {
