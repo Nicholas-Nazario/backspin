@@ -1,3 +1,4 @@
+import { sharedGenreLabels } from "../lib/genre-labels";
 import { spotifyRecommendations } from "../lib/spotify-recommendations";
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
@@ -242,6 +243,19 @@ try {
           : null,
       { fetchCatalogOnline: online === "1" },
     );
+    const mixedMatch = results.recommended
+      .find(({ entry }) => entry.basic_information.title === "Both Styles")
+      ?.matches.find(({ play }) => play.albumId === "album1");
+    if (mixedMatch) {
+      mixedMatch.musicBrainzGenres = ["ambient", "ambient-pop", "ambient pop"];
+      mixedMatch.sharedGenres = ["Rock"];
+      mixedMatch.genreLabels = sharedGenreLabels(
+        mixedMatch.sharedStyles,
+        mixedMatch.musicBrainzGenres,
+        mixedMatch.sharedGenres,
+        { albums: 10000, counts: { ambient: 80, ambientpop: 2, rock: 1000 } },
+      );
+    }
     await route.fulfill({ json: results });
   });
   await page.reload();
@@ -367,8 +381,10 @@ try {
     supported.getByRole("link", { name: "Recent B", exact: true }),
   ).toBeVisible();
   await expect(
-    supported.getByText("Shared Discogs style: Ambient", { exact: true }),
-  ).toHaveCount(2);
+    supported.getByText("Shared genres: ambient-pop, Ambient, Rock", {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(
     supported.getByRole("link", { name: "Unowned Album", exact: true }),
   ).toBeVisible();
@@ -382,7 +398,7 @@ try {
   await expect(previousSources).toBeDisabled();
   await expect(supported.getByRole("status")).toHaveText("1–3 of 4");
   const sourceReason = supported
-    .getByText("Shared Discogs style: Ambient", { exact: true })
+    .getByText("Shared genres: ambient-pop, Ambient, Rock", { exact: true })
     .first();
   const reasonSize = await sourceReason.evaluate((element) => ({
     height: element.getBoundingClientRect().height,
@@ -441,7 +457,7 @@ try {
   });
   await expect(source.getByText("2012", { exact: true })).toBeVisible();
   await expect(
-    source.getByText("Shared genre: Jazz", { exact: true }),
+    source.getByText("Shared genres: Jazz", { exact: true }),
   ).toBeVisible();
 
   await settings.click();

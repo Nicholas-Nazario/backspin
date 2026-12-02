@@ -4,11 +4,8 @@ import {
   VinylRecordIcon,
 } from "@phosphor-icons/react";
 import { useId, useState, type ReactNode } from "react";
-import type {
-  Connection,
-  RecentPick,
-  ShelfPick,
-} from "../../lib/recent-recommendation";
+import type { RecentPick, ShelfPick } from "../../lib/recent-recommendation";
+import { sharedGenreLabels } from "../../lib/genre-labels";
 import { Cover } from "../collection/record-card";
 import interaction from "../components/interaction.module.css";
 import styles from "./spotify-picks.module.css";
@@ -100,27 +97,6 @@ function albumUrl(id: string) {
   return `https://open.spotify.com/album/${id}`;
 }
 
-function connectionLabel(connection: Connection) {
-  switch (connection.kind) {
-    case "style": {
-      const caption =
-        connection.styles.length === 1
-          ? "Shared Discogs style"
-          : "Shared Discogs styles";
-      return `${caption}: ${connection.styles.slice(0, 2).join(", ")}`;
-    }
-    case "artist":
-      return `Same artist · ${connection.artists.join(", ")}`;
-    case "genre-era": {
-      const caption =
-        connection.genres.length === 1 ? "Shared genre" : "Shared genres";
-      return `${caption}: ${connection.genres.join(", ")}`;
-    }
-    case "album":
-      return "Same album";
-  }
-}
-
 function SpotifyArtwork({ artworkUrl }: { artworkUrl?: string }) {
   const [failed, setFailed] = useState(false);
   return (
@@ -199,55 +175,77 @@ function SpotifyConnection({ pick }: { pick: RecentPick }) {
         >
           {matches
             .slice(start, end)
-            .map(({ play, connection, sourceYear, musicBrainzGenres }) => {
-              const reason = connectionLabel(connection);
-              const artist = play.artists.join(", ");
-              const musicBrainzReason = musicBrainzGenres?.length
-                ? `MusicBrainz · ${musicBrainzGenres.join(", ")}`
-                : null;
-              return (
-                <li key={play.albumId}>
-                  <SpotifyArtwork
-                    key={play.artworkUrl}
-                    artworkUrl={play.artworkUrl}
-                  />
-                  <div className={styles.sourceInfo}>
-                    <a href={albumUrl(play.albumId)} title={play.album}>
-                      {play.album}
-                    </a>
-                    <p className={styles.sourceByline}>
-                      <span title={artist}>{artist}</span>
-                      {sourceYear != null && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className={styles.releaseYear}>
-                            {sourceYear}
-                          </span>
-                        </>
-                      )}
-                    </p>
-                    <div className={styles.sourceReasons}>
-                      <p
-                        className={styles.sourceReason}
-                        data-single-line={!!musicBrainzReason}
-                        title={reason}
-                      >
-                        {reason}
+            .map(
+              ({
+                play,
+                connection,
+                sourceYear,
+                sharedStyles,
+                sharedGenres,
+                musicBrainzGenres,
+                genreLabels,
+              }) => {
+                const labels =
+                  genreLabels ??
+                  sharedGenreLabels(
+                    sharedStyles,
+                    musicBrainzGenres ?? [],
+                    sharedGenres,
+                  );
+                const genreReason = labels.length
+                  ? `Shared genres: ${labels.join(", ")}`
+                  : "";
+                const artistReason =
+                  connection.kind === "artist"
+                    ? `Same artist · ${connection.artists.join(", ")}`
+                    : null;
+                const artist = play.artists.join(", ");
+                return (
+                  <li key={play.albumId}>
+                    <SpotifyArtwork
+                      key={play.artworkUrl}
+                      artworkUrl={play.artworkUrl}
+                    />
+                    <div className={styles.sourceInfo}>
+                      <a href={albumUrl(play.albumId)} title={play.album}>
+                        {play.album}
+                      </a>
+                      <p className={styles.sourceByline}>
+                        <span title={artist}>{artist}</span>
+                        {sourceYear != null && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span className={styles.releaseYear}>
+                              {sourceYear}
+                            </span>
+                          </>
+                        )}
                       </p>
-                      {musicBrainzReason && (
-                        <p
-                          className={styles.sourceReason}
-                          data-single-line="true"
-                          title={musicBrainzReason}
-                        >
-                          {musicBrainzReason}
-                        </p>
-                      )}
+                      <div className={styles.sourceReasons}>
+                        {artistReason && (
+                          <p
+                            className={styles.sourceReason}
+                            data-single-line={!!genreReason}
+                            title={artistReason}
+                          >
+                            {artistReason}
+                          </p>
+                        )}
+                        {genreReason && (
+                          <p
+                            className={styles.sourceReason}
+                            data-single-line={!!artistReason}
+                            title={genreReason}
+                          >
+                            {genreReason}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </li>
-              );
-            })}
+                  </li>
+                );
+              },
+            )}
         </ul>
       </div>
     </article>
