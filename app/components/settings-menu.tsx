@@ -3,7 +3,9 @@
 import { useEffect, useRef } from "react";
 import {
   GearSixIcon,
-  SignOutIcon,
+  DiscIcon,
+  GlobeIcon,
+  MusicNotesIcon,
   XIcon,
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
@@ -18,9 +20,9 @@ function connectionNotice(result: string | undefined) {
     case "connected":
       return "Spotify is connected.";
     case "disconnected":
-      return "Spotify is disconnected from Backspin.";
+      return "Spotify disconnected.";
     case "denied":
-      return "Spotify connection was cancelled. Your other connections are unchanged.";
+      return "Spotify connection cancelled.";
     case "error":
       return "Spotify couldn’t connect. Please try again.";
     case "unavailable":
@@ -83,10 +85,14 @@ export function SettingsMenu({
     if (!sourceUsername && details.current?.open) sourceInput.current?.focus();
   }, [sourceUsername]);
 
-  function selectCollection(username: string) {
-    collectionSource?.setUsername(username);
+  function closeSettings() {
     if (details.current) details.current.open = false;
     trigger.current?.focus();
+  }
+
+  function selectCollection(username: string) {
+    collectionSource?.setUsername(username);
+    closeSettings();
   }
 
   return (
@@ -100,22 +106,35 @@ export function SettingsMenu({
         <GearSixIcon size={18} aria-hidden="true" />
       </summary>
       <div className={styles.panel}>
-        <h2>Connections</h2>
-        <p className={styles.privacy}>
-          <a href="/privacy">Privacy and connections</a>
-        </p>
+        <header className={styles.header}>
+          <h2>Settings</h2>
+          <button
+            className={styles.close}
+            type="button"
+            aria-label="Close settings"
+            onClick={closeSettings}
+          >
+            <XIcon size={18} aria-hidden="true" />
+          </button>
+        </header>
         {notice && (
           <p className={styles.notice} role="status">
             {notice}
           </p>
         )}
-        <section
-          className={styles.service}
-          aria-labelledby="explore-preference"
-        >
-          <h3 id="explore-preference">Explore</h3>
+        <section className={styles.service} aria-label="Explore">
           <label className={styles.catalogPreference}>
-            <span>Fetch catalog metadata online</span>
+            <GlobeIcon
+              className={styles.rowIcon}
+              size={20}
+              aria-hidden="true"
+            />
+            <span className={styles.rowCopy}>
+              <span>Fetch catalog metadata online</span>
+              <span id="catalog-preference-hint" className={styles.hint}>
+                More matches, slower picks.
+              </span>
+            </span>
             <input
               className={styles.catalogSwitchInput}
               role="switch"
@@ -124,26 +143,22 @@ export function SettingsMenu({
               onChange={(event) =>
                 setFetchCatalogOnline(event.currentTarget.checked)
               }
+              aria-label="Fetch catalog metadata online"
               aria-describedby="catalog-preference-hint"
             />
             <span className={styles.catalogSwitchTrack} aria-hidden="true" />
           </label>
-          <p id="catalog-preference-hint" className={styles.hint}>
-            Online lookups can find more matches but take longer. Turn them off
-            for faster picks using your selected shelf and a catalog snapshot
-            that may be incomplete or out of date.
-          </p>
         </section>
         {discogsUsername && collectionSource && (
           <section
             className={styles.service}
             aria-labelledby="recommendation-source"
           >
-            <h3 id="recommendation-source">Discogs collection source</h3>
+            <h3 id="recommendation-source">Collection source</h3>
             {sourceUsername ? (
               <div className={styles.selectedSource}>
                 <span>
-                  Spinning <strong>{sourceUsername}</strong>’s collection
+                  <strong>{sourceUsername}</strong>’s collection
                 </span>
                 <button
                   className={styles.clearSource}
@@ -151,7 +166,7 @@ export function SettingsMenu({
                   aria-label={`Remove ${sourceUsername} and use my collection`}
                   onClick={() => collectionSource.setUsername("")}
                 >
-                  <XIcon size={16} aria-hidden="true" />
+                  Use my collection
                 </button>
               </div>
             ) : (
@@ -169,143 +184,128 @@ export function SettingsMenu({
                 <label htmlFor="recommendation-username">
                   Public Discogs username
                 </label>
-                <input
-                  ref={sourceInput}
-                  id="recommendation-username"
-                  name="username"
-                  maxLength={64}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  required
-                />
-                <button className={interaction.filled} type="submit">
-                  Load collection
-                </button>
+                <div className={styles.sourceControls}>
+                  <input
+                    ref={sourceInput}
+                    id="recommendation-username"
+                    name="username"
+                    maxLength={64}
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    required
+                  />
+                  <button className={interaction.filled} type="submit">
+                    Load collection
+                  </button>
+                </div>
               </form>
             )}
           </section>
         )}
-        <section
-          className={styles.service}
-          aria-labelledby="discogs-connection"
-        >
-          <h3 id="discogs-connection">Discogs</h3>
-          <p className={styles.hint}>
-            Your record collection and release details.
-          </p>
-          <p>
-            {discogsUsername ? (
-              <>
-                Connected as <strong>{discogsUsername}</strong>
-              </>
-            ) : (
-              "Not connected"
-            )}
-          </p>
-          <form
-            action={
-              discogsUsername ? "/api/auth/disconnect" : "/api/auth/connect"
-            }
-            method="post"
+        <div className={styles.accounts}>
+          <h3>Connected accounts</h3>
+          <section
+            className={styles.account}
+            aria-labelledby="discogs-connection"
           >
-            <button
-              className={interaction.filled}
-              disabled={!discogsUsername && !discogsConfigured}
+            <DiscIcon className={styles.rowIcon} size={20} aria-hidden="true" />
+            <div className={styles.rowCopy}>
+              <h4 id="discogs-connection">Discogs</h4>
+              <p className={styles.hint}>
+                {discogsUsername ? (
+                  <>
+                    Connected as <strong>{discogsUsername}</strong>
+                  </>
+                ) : discogsConfigured ? (
+                  "Not connected"
+                ) : (
+                  "Unavailable"
+                )}
+              </p>
+            </div>
+            <form
+              action={
+                discogsUsername ? "/api/auth/disconnect" : "/api/auth/connect"
+              }
+              method="post"
             >
-              {discogsUsername ? (
-                <SignOutIcon size={18} aria-hidden="true" />
-              ) : (
-                <ArrowUpRightIcon size={18} aria-hidden="true" />
-              )}
-              {discogsUsername ? "Disconnect Discogs" : "Connect Discogs"}
-            </button>
-          </form>
-          <p className={styles.hint}>
-            Disconnecting signs you out of Discogs in Backspin. You can also
-            revoke access in{" "}
-            <a
-              href="https://www.discogs.com/settings/applications"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Discogs settings
-            </a>
-            .
-          </p>
-        </section>
-        <section
-          className={styles.service}
-          aria-labelledby="spotify-connection"
-        >
-          <h3 id="spotify-connection">
-            <a
-              href="https://www.spotify.com/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <img
-                src="/spotify/spotify-logo-black.svg"
-                alt="Spotify"
-                width={110}
-                height={30}
-              />
-            </a>
-          </h3>
-          <p className={styles.hint}>
-            Connect your Spotify profile. Listening history and playback aren’t
-            used yet.
-          </p>
-          <p>
-            {spotifyDisplayName ? (
-              <>
-                Connected as <strong>{spotifyDisplayName}</strong>
-              </>
-            ) : (
-              "Not connected"
-            )}
-          </p>
-          <form
-            action={
-              spotifyDisplayName
-                ? "/api/spotify/disconnect"
-                : "/api/spotify/connect"
-            }
-            method="post"
+              <button
+                className={discogsUsername ? styles.secondary : styles.primary}
+                aria-label={
+                  discogsUsername ? "Disconnect Discogs" : "Connect Discogs"
+                }
+                disabled={!discogsUsername && !discogsConfigured}
+              >
+                {discogsUsername ? "Disconnect" : "Connect"}
+              </button>
+            </form>
+          </section>
+          <section
+            className={styles.account}
+            aria-labelledby="spotify-connection"
           >
-            <button
-              className={interaction.filled}
-              disabled={!spotifyDisplayName && !spotifyConfigured}
-              name="returnTo"
-              value={returnTo}
+            <MusicNotesIcon
+              className={styles.rowIcon}
+              size={20}
+              aria-hidden="true"
+            />
+            <div className={styles.rowCopy}>
+              <h4 id="spotify-connection">
+                <a
+                  href="https://www.spotify.com/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  <img
+                    src="/spotify/spotify-logo-black.svg"
+                    alt="Spotify"
+                    width={74}
+                    height={20}
+                  />
+                </a>
+              </h4>
+              <p className={styles.hint}>
+                {spotifyDisplayName ? (
+                  <>
+                    Connected as <strong>{spotifyDisplayName}</strong>
+                  </>
+                ) : spotifyConfigured ? (
+                  "Not connected"
+                ) : (
+                  "Unavailable"
+                )}
+              </p>
+            </div>
+            <form
+              action={
+                spotifyDisplayName
+                  ? "/api/spotify/disconnect"
+                  : "/api/spotify/connect"
+              }
+              method="post"
             >
-              {spotifyDisplayName ? (
-                <SignOutIcon size={18} aria-hidden="true" />
-              ) : (
-                <ArrowUpRightIcon size={18} aria-hidden="true" />
-              )}
-              {spotifyDisplayName ? "Disconnect Spotify" : "Connect Spotify"}
-            </button>
-          </form>
-          <p className={styles.hint}>
-            {spotifyDisplayName
-              ? "This connection is temporary. Reconnect when it expires."
-              : !spotifyConfigured
-                ? "Spotify connection is not available yet."
-                : "Spotify handles sign-in and permission to connect."}
-          </p>
-          <p className={styles.hint}>
-            Disconnecting removes Spotify from this browser. To revoke
-            permission at Spotify,{" "}
-            <a
-              href="https://www.spotify.com/account/apps/"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              manage your apps
-            </a>
-            .
-          </p>
-        </section>
+              <button
+                className={
+                  spotifyDisplayName ? styles.secondary : styles.primary
+                }
+                aria-label={
+                  spotifyDisplayName ? "Disconnect Spotify" : "Connect Spotify"
+                }
+                disabled={!spotifyDisplayName && !spotifyConfigured}
+                name="returnTo"
+                value={returnTo}
+              >
+                {spotifyDisplayName ? "Disconnect" : "Connect"}
+              </button>
+            </form>
+          </section>
+        </div>
+        <footer className={styles.footer}>
+          <a href="/privacy">
+            Privacy and connections{" "}
+            <ArrowUpRightIcon size={14} aria-hidden="true" />
+          </a>
+        </footer>
       </div>
     </details>
   );
