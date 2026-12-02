@@ -15,7 +15,7 @@ async function sceneBounds(room: import("@playwright/test").Locator) {
 
 const browser = await chromium.launch();
 try {
-  const baseURL = process.env.BACKSPIN_TEST_URL || "http://localhost:3000";
+  const baseURL = process.env.BACKSPIN_TEST_URL || "http://127.0.0.1:3011";
   const { page, rememberYear } = await collectionFixture(browser, baseURL);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.install();

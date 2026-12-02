@@ -2,7 +2,7 @@
 import { chromium } from "@playwright/test";
 import assert from "node:assert/strict";
 import { collectionFixture } from "./browser-fixture";
-const baseURL = process.env.BACKSPIN_TEST_URL || "http://localhost:3000";
+const baseURL = process.env.BACKSPIN_TEST_URL || "http://127.0.0.1:3011";
 const browser = await chromium.launch();
 try {
   const { page, rememberYear, resolveYearsWith } = await collectionFixture(browser, baseURL);
