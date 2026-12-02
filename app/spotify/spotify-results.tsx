@@ -197,35 +197,57 @@ function SpotifyConnection({ pick }: { pick: RecentPick }) {
           className={styles.sourceList}
           data-paginated={lastPage > 0}
         >
-          {matches.slice(start, end).map(({ play, connection, sourceYear }) => {
-            const reason = connectionLabel(connection);
-            const artist = play.artists.join(", ");
-            return (
-              <li key={play.albumId}>
-                <SpotifyArtwork
-                  key={play.artworkUrl}
-                  artworkUrl={play.artworkUrl}
-                />
-                <div className={styles.sourceInfo}>
-                  <a href={albumUrl(play.albumId)} title={play.album}>
-                    {play.album}
-                  </a>
-                  <p className={styles.sourceByline}>
-                    <span title={artist}>{artist}</span>
-                    {sourceYear != null && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span className={styles.releaseYear}>{sourceYear}</span>
-                      </>
-                    )}
-                  </p>
-                  <p className={styles.sourceReason} title={reason}>
-                    {reason}
-                  </p>
-                </div>
-              </li>
-            );
-          })}
+          {matches
+            .slice(start, end)
+            .map(({ play, connection, sourceYear, musicBrainzGenres }) => {
+              const reason = connectionLabel(connection);
+              const artist = play.artists.join(", ");
+              const musicBrainzReason = musicBrainzGenres?.length
+                ? `MusicBrainz · ${musicBrainzGenres.join(", ")}`
+                : null;
+              return (
+                <li key={play.albumId}>
+                  <SpotifyArtwork
+                    key={play.artworkUrl}
+                    artworkUrl={play.artworkUrl}
+                  />
+                  <div className={styles.sourceInfo}>
+                    <a href={albumUrl(play.albumId)} title={play.album}>
+                      {play.album}
+                    </a>
+                    <p className={styles.sourceByline}>
+                      <span title={artist}>{artist}</span>
+                      {sourceYear != null && (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className={styles.releaseYear}>
+                            {sourceYear}
+                          </span>
+                        </>
+                      )}
+                    </p>
+                    <div className={styles.sourceReasons}>
+                      <p
+                        className={styles.sourceReason}
+                        data-single-line={!!musicBrainzReason}
+                        title={reason}
+                      >
+                        {reason}
+                      </p>
+                      {musicBrainzReason && (
+                        <p
+                          className={styles.sourceReason}
+                          data-single-line="true"
+                          title={musicBrainzReason}
+                        >
+                          {musicBrainzReason}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
         </ul>
       </div>
     </article>

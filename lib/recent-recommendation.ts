@@ -3,6 +3,7 @@ import { originalYear, workKey, type Entry } from "./collection";
 import type { YearContext } from "./recommendation";
 
 export const genreMatchYearWindow = 5;
+const recencyHalfWeightDays = 3;
 
 export type RecentPlay = {
   albumId: string;
@@ -34,7 +35,9 @@ export type ShelfPick = {
 };
 
 export type RecentPick = ShelfPick & {
-  matches: Pick<AlbumMatch, "play" | "connection" | "sourceYear">[];
+  matches: (Pick<AlbumMatch, "play" | "connection" | "sourceYear"> & {
+    musicBrainzGenres?: string[];
+  })[];
 };
 
 export type CatalogAlbum = {
@@ -66,6 +69,7 @@ export function recentRecommendations(
   plays: RecentPlay[],
   years: YearContext,
   catalog: ReadonlyMap<string, CatalogAlbum> = new Map(),
+  shelfYears?: ReadonlyMap<number, number>,
 ) {
   const albums = new Map<string, { play: RecentPlay; count: number }>();
   for (const play of [...plays].sort(
@@ -87,7 +91,10 @@ export function recentRecommendations(
     artists: entry.basic_information.artists.map(({ name }) => artistKey(name)),
     styles: entry.basic_information.styles ?? [],
     genres: entry.basic_information.genres ?? [],
-    year: originalYear(entry, years.masters).year,
+    year:
+      originalYear(entry, years.masters).year ??
+      shelfYears?.get(entry.id) ??
+      null,
   }));
   const newest = Date.parse(albums.values().next().value?.play.playedAt ?? "");
   const matchesByWork = new Map<string, AlbumMatch[]>();
@@ -110,7 +117,8 @@ export function recentRecommendations(
     const knownSourceYear =
       metadata.find((album) => album.year !== null)?.year ?? null;
     const days = (newest - Date.parse(play.playedAt)) / 86400000;
-    const weight = (1 + 0.1 * Math.min(count - 1, 2)) / (1 + days);
+    const weight =
+      (1 + 0.1 * Math.min(count - 1, 2)) / (1 + days / recencyHalfWeightDays);
     const albumMatches = new Map<string, AlbumMatch>();
 
     for (const record of records) {

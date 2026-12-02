@@ -30,7 +30,7 @@ The **Collection** tab offers:
 - Original-release-year lookup with visible progress, pause, resume, retry, and refresh controls.
 - A last-updated timestamp and an icon to refresh the collection.
 
-Collection responses are cached for up to six hours. **Refresh collection** fetches your latest shelf from Discogs. Background refresh keeps the current view in place while the replacement loads; new picks pause until it finishes. Failed refreshes offer a retry. Original years come from a local monthly Discogs masters snapshot when installed. Backspin can check missing masters against Discogs and cache the result.
+Collection responses are cached for up to six hours. **Refresh collection** fetches your latest shelf from Discogs. Background refresh keeps the current view in place while the replacement loads; new picks pause until it finishes. Failed refreshes offer a retry. Backspin checks the local Discogs and MusicBrainz snapshots for original years, in that order. Albums absent from both snapshots can use an online Discogs lookup and cache the result.
 
 The Backspin name and Citrus icon return you to Discover. The cog opens Settings, where Discogs and Spotify have separate connection status and connect/disconnect controls. Settings closes on an outside tap or Escape.
 

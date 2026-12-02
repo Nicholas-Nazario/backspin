@@ -100,7 +100,7 @@ The user verified live OAuth connection, collection preview, artwork, pagination
 
 Backspin reads the optional `discogs-masters.sqlite` file next to `DATABASE_PATH`. Set `DISCOGS_MASTER_INDEX_PATH` to use another location. The catalog keeps master IDs, original years, genres, styles, and a normalized lookup key derived from album titles and artist credits. Collection membership, edition tags, and artwork still come from the collection API. The app fetches edition details when the user opens a record.
 
-A snapshot row with an unknown year counts as checked. A master absent from the snapshot can use the existing live cache and live lookup. Explore uses a unique normalized artist-and-title match from the snapshot. An ambiguous local match is skipped. An absent match can use live catalog search.
+The shared year lookup prefers a known Discogs snapshot year, then a confidently matched MusicBrainz snapshot year. A snapshot match with no year counts as checked. Masters absent from both snapshots can use the live Discogs cache and lookup. An unknown year returned by live Discogs is cached until expiry. Explore uses a unique normalized artist-and-title match from the snapshot. An ambiguous local match is skipped. An album with no match in either snapshot can use live catalog search.
 
 Use the [Discogs data index](https://data.discogs.com/) to download the masters archive and its matching checksum list. Verify the SHA-256 checksum, then run this command with the archive date and path. The destination directory needs to exist. The importer streams the archive, checks SQLite integrity, and installs the new file by rename.
 
@@ -124,3 +124,18 @@ npm run deploy:discogs-masters
 ```
 
 Pass a date to pin an older catalog, for example `npm run deploy:discogs-masters -- 20261101`. The Docker build downloads and verifies the chosen asset, then includes the index at `/app/catalog/discogs-masters.sqlite`. The command deploys the app code in your checkout along with the selected snapshot. A plain `fly deploy` uses the snapshot pinned in `fly.toml`. The script overrides that pin for a single deployment.
+
+## Local MusicBrainz catalog
+
+Explore can read a versioned MusicBrainz SQLite snapshot alongside the Discogs masters snapshot. Discogs supplies shelf membership, its existing genres and styles, and the first choice of original year. A confident MusicBrainz release-group match supplies a fallback year and makes MusicBrainz genre evidence available to the catalog. Explore still uses its current recommendation rules and makes zero live MusicBrainz requests.
+
+Download a release-group archive from the [MusicBrainz JSON data dumps](https://musicbrainz.org/doc/Development/JSON_Data_Dumps), verify the file against the published checksum, and stream the release-group JSONL member into the importer. In a shell with `pipefail` enabled:
+
+```sh
+tar -xOf release-group.tar.xz mbdump/release-group |
+  npm run import:musicbrainz -- 20261125 -
+```
+
+Use the date from your dump. The default output is `musicbrainz.sqlite` beside `DATABASE_PATH`. Set `MUSICBRAINZ_INDEX_PATH` to use a different file. The importer also accepts a JSONL filename in place of stdin and an optional fourth argument for release JSONL after the output path. Release rows add Spotify album URLs from MusicBrainz relationships. Release-group rows include Discogs master links when available. The catalog also supports an unambiguous normalized title and artist match.
+
+MusicBrainz dates and links are covered by the core data license. Imported MusicBrainz genre assignments have separate CC BY-NC-SA 3.0 terms and remain attributable to MusicBrainz. See the [MusicBrainz JSON dump licenses](https://musicbrainz.org/doc/Development/JSON_Data_Dumps#Licenses).

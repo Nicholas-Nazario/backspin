@@ -2,6 +2,7 @@ import type Database from "better-sqlite3";
 import { UpstreamError } from "./discogs";
 import { discogsCacheTtl } from "./discogs-freshness";
 import { snapshotMasterYears } from "./discogs-master-index";
+import { snapshotMusicBrainzMasterYear } from "./musicbrainz-index";
 export type MasterYear = {
   masterId: number;
   year: number | null;
@@ -9,6 +10,14 @@ export type MasterYear = {
   fetchedAt: number;
   expiresAt: number;
 };
+type SnapshotYear = {
+  masterId: number;
+  year: number | null;
+  source: "discogs-snapshot" | "musicbrainz-snapshot";
+  snapshotDate: string;
+  expiresAt: null;
+};
+
 export const MASTER_YEAR_TTL = discogsCacheTtl;
 export function cachedMasterYears(
   db: Database.Database,
@@ -25,10 +34,23 @@ export function cachedMasterYears(
   });
 }
 export function availableMasterYears(db: Database.Database, ids: number[]) {
-  const indexed = snapshotMasterYears(ids);
-  const present = new Set(indexed.map(({ masterId }) => masterId));
+  const discogs = new Map(
+    snapshotMasterYears(ids).map((row) => [row.masterId, row]),
+  );
+  const offline = ids.flatMap<SnapshotYear>((id) => {
+    const row = discogs.get(id);
+    if (row?.year == null) {
+      const musicBrainz = snapshotMusicBrainzMasterYear(id, row?.albumKey);
+      if (musicBrainz && (musicBrainz.year !== null || !row))
+        return [musicBrainz];
+    }
+    if (!row) return [];
+    const { masterId, year, source, snapshotDate, expiresAt } = row;
+    return [{ masterId, year, source, snapshotDate, expiresAt }];
+  });
+  const present = new Set(offline.map(({ masterId }) => masterId));
   return [
-    ...indexed,
+    ...offline,
     ...cachedMasterYears(
       db,
       ids.filter((id) => !present.has(id)),

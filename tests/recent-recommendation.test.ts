@@ -184,3 +184,25 @@ test("catalog metadata helps an unowned release without claiming an exact shelf 
     [2],
   );
 });
+
+test("a stronger three-day-old match can outrank the latest play", () => {
+  const entries = [
+    record(1, "Artist Match", "Masayoshi Takanaka", []),
+    record(2, "Style Match", "Other Artist", ["Ambient", "Drone"]),
+  ];
+  const catalog = new Map([
+    [
+      albumKey(plays[1].album, plays[1].artists),
+      { genres: [], styles: ["Ambient", "Drone"], year: null },
+    ],
+  ]);
+  const rank = (olderPlay: string) =>
+    recentRecommendations(
+      entries,
+      [plays[0], { ...plays[1], playedAt: olderPlay }],
+      { masters: {} },
+      catalog,
+    ).recommended.map(({ entry }) => entry.id);
+  assert.deepEqual(rank("2026-11-19T16:00:00Z"), [2, 1]);
+  assert.deepEqual(rank("2026-11-13T16:00:00Z"), [1, 2]);
+});

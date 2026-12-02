@@ -31,6 +31,7 @@ export type CatalogTimings = {
 export type CatalogLookupOptions = {
   timings?: CatalogTimings;
   fetchCatalogOnline?: boolean;
+  snapshotMasterId?: number;
 };
 
 function debugCatalogOutcome(
@@ -54,13 +55,17 @@ export async function findDiscogsAlbum(
   token: Token,
   signal: AbortSignal,
   fetcher: typeof fetch = fetch,
-  { timings, fetchCatalogOnline = true }: CatalogLookupOptions = {},
+  {
+    timings,
+    fetchCatalogOnline = true,
+    snapshotMasterId,
+  }: CatalogLookupOptions = {},
 ): Promise<CatalogAlbum | null> {
   if (!artistKeys(artists).length) return null;
   const snapshotStarted = performance.now();
   let indexed: ReturnType<typeof snapshotCatalogAlbum>;
   try {
-    indexed = snapshotCatalogAlbum(title, artists);
+    indexed = snapshotCatalogAlbum(title, artists, snapshotMasterId);
   } finally {
     if (timings) timings.snapshotMs += performance.now() - snapshotStarted;
   }

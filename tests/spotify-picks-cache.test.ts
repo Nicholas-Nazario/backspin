@@ -36,6 +36,10 @@ test("completed picks are scoped to the connection and collection and expire aft
     readSpotifyPicks({ ...scope, fetchCatalogOnline: false }, now),
     undefined,
   );
+  assert.equal(
+    readSpotifyPicks({ ...scope, musicBrainzSnapshotDate: "20261125" }, now),
+    undefined,
+  );
   assert.equal(readSpotifyPicks(scope, now + spotifyPicksTtl), undefined);
 });
 
