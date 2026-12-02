@@ -10,6 +10,8 @@ import {
 } from "./recent-recommendation";
 import type { YearContext } from "./recommendation";
 import { musicBrainzSnapshotDate } from "./musicbrainz-index";
+import { genrePrevalence } from "./genre-prevalence";
+import { sharedGenreLabels } from "./genre-labels";
 import { addMusicBrainzReasons } from "./explore-musicbrainz-reasons";
 import { unifiedCatalogAlbum } from "./unified-catalog";
 
@@ -101,11 +103,26 @@ export async function spotifyRecommendations(
     catalog,
     shelfYears,
   );
+  const explained = hasMusicBrainz
+    ? addMusicBrainzReasons(recommended)
+    : recommended;
+  const prevalence = genrePrevalence();
   return {
     onShelf,
-    recommended: hasMusicBrainz
-      ? addMusicBrainzReasons(recommended)
-      : recommended,
+    recommended: prevalence
+      ? explained.map((pick) => ({
+          ...pick,
+          matches: pick.matches.map((match) => ({
+            ...match,
+            genreLabels: sharedGenreLabels(
+              match.sharedStyles,
+              match.musicBrainzGenres ?? [],
+              match.sharedGenres,
+              prevalence,
+            ),
+          })),
+        }))
+      : explained,
     hasRecentPlays: plays.length > 0,
     warning,
   };

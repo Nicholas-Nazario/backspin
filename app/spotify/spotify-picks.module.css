@@ -417,6 +417,7 @@
 }
 
 .sourceReason {
+  min-height: 2lh;
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
@@ -424,6 +425,7 @@
 }
 
 .sourceReason[data-single-line="true"] {
+  min-height: 1lh;
   -webkit-line-clamp: 1;
 }
 

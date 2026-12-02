@@ -23,6 +23,8 @@ type AlbumMatch = {
   entry: Entry;
   play: RecentPlay;
   connection: Connection;
+  sharedStyles: string[];
+  sharedGenres: string[];
   score: number;
   sourceYear: number | null;
   recordYear: number | null;
@@ -35,8 +37,12 @@ export type ShelfPick = {
 };
 
 export type RecentPick = ShelfPick & {
-  matches: (Pick<AlbumMatch, "play" | "connection" | "sourceYear"> & {
+  matches: (Pick<
+    AlbumMatch,
+    "play" | "connection" | "sourceYear" | "sharedStyles" | "sharedGenres"
+  > & {
     musicBrainzGenres?: string[];
+    genreLabels?: string[];
   })[];
 };
 
@@ -174,6 +180,8 @@ export function recentRecommendations(
           entry: record.entry,
           play,
           connection,
+          sharedStyles: shared,
+          sharedGenres,
           score,
           sourceYear: nearbyYear ?? knownSourceYear,
           recordYear: year,
@@ -207,11 +215,15 @@ export function recentRecommendations(
         key,
         entry: strongest.entry,
         year: strongest.recordYear,
-        matches: matches.map(({ play, connection, sourceYear }) => ({
-          play,
-          connection,
-          sourceYear,
-        })),
+        matches: matches.map(
+          ({ play, connection, sourceYear, sharedStyles, sharedGenres }) => ({
+            play,
+            connection,
+            sourceYear,
+            sharedStyles,
+            sharedGenres,
+          }),
+        ),
       },
       score,
     });

@@ -6,14 +6,15 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:24-bookworm-slim AS catalog
+FROM build AS catalog
 ARG DISCOGS_MASTERS_SNAPSHOT
 ARG MUSICBRAINZ_SNAPSHOT
 COPY scripts/install-catalog-snapshots.sh /usr/local/bin/install-catalog-snapshots
 RUN mkdir /catalog && \
     if [ -n "$DISCOGS_MASTERS_SNAPSHOT$MUSICBRAINZ_SNAPSHOT" ]; then \
       apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
-      install-catalog-snapshots /catalog "$DISCOGS_MASTERS_SNAPSHOT" "$MUSICBRAINZ_SNAPSHOT"; \
+      install-catalog-snapshots /catalog "$DISCOGS_MASTERS_SNAPSHOT" "$MUSICBRAINZ_SNAPSHOT" && \
+      node --import tsx scripts/build-genre-prevalence.ts /catalog; \
     fi
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app

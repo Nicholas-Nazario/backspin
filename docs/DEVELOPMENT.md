@@ -127,7 +127,7 @@ Pass a date to pin an older catalog, for example `npm run deploy:discogs-masters
 
 ## Catalog snapshots on Fly
 
-Fly builds both catalog indexes from dated GitHub release assets. The dates are pinned by `DISCOGS_MASTERS_SNAPSHOT` and `MUSICBRAINZ_SNAPSHOT` in `fly.toml`. One installer downloads each configured archive, verifies its SHA-256 checksum, and extracts the SQLite file. The runtime image carries the two extracted indexes in `/app/catalog`. The persistent `/data` volume continues to hold the writable application database.
+Fly builds both catalog indexes from dated GitHub release assets. The dates are pinned by `DISCOGS_MASTERS_SNAPSHOT` and `MUSICBRAINZ_SNAPSHOT` in `fly.toml`. One installer downloads each configured archive, verifies its SHA-256 checksum, and extracts the SQLite file. The runtime image carries the two extracted indexes and a small genre prevalence file in `/app/catalog`. The persistent `/data` volume continues to hold the writable application database.
 
 To update a catalog, publish its dated checksum and archive, then change its pin. Deploying with a previous pin rolls back that catalog. For private local builds, either build argument can be omitted to skip its index.
 
@@ -151,3 +151,9 @@ MusicBrainz dates and links are covered by the core data license. Imported Music
 Set `NEXT_PUBLIC_LOCAL_API_DEBUG=1` in `.env.local` and restart the development server. Use a loopback `APP_URL` and bind the dev server to a loopback interface, for example `npm run dev -- --hostname 127.0.0.1 --port 3011`. The flag is available to the browser for its own console traces. Tracing also requires development mode, so setting the flag in a production build does not activate logs.
 
 Filter for `api.debug` in the dev server output for Discogs and Spotify requests, or in the browser console for Backspin API fetches. Traces include timing, status, headers, and structured bodies with sensitive fields redacted. OAuth payloads and unstructured bodies are omitted. Traces can still include listening history and collection data, so keep them local.
+
+## Explore genre prevalence
+
+The Fly image build counts normalized genre and style labels across both snapshots. Each label counts once per album. Explicit catalog links and unique title-and-artist matches merge duplicates between providers. Explore displays labels present on fewer than 0.1% of albums first, labels below 1% next, and the most common labels last. Labels within a tier keep their source order.
+
+For local snapshots, run `node --import tsx scripts/build-genre-prevalence.ts` after replacing either index. The command accepts the snapshot directory as its argument and writes `genre-prevalence.json` alongside the indexes. Explore uses source order when a matching prevalence file is unavailable.
