@@ -8,19 +8,12 @@ RUN npm run build
 
 FROM node:24-bookworm-slim AS catalog
 ARG DISCOGS_MASTERS_SNAPSHOT
-RUN mkdir /catalog
-RUN if [ -n "$DISCOGS_MASTERS_SNAPSHOT" ]; then \
-      set -eu; \
-      echo "$DISCOGS_MASTERS_SNAPSHOT" | grep -Eq '^[0-9]{8}$'; \
-      apt-get update; \
-      apt-get install -y --no-install-recommends ca-certificates curl; \
-      base="https://github.com/Nicholas-Nazario/backspin/releases/download/discogs-masters-$DISCOGS_MASTERS_SNAPSHOT"; \
-      cd /catalog; \
-      curl --fail --silent --show-error --location --retry 3 "$base/discogs-masters.sqlite.gz" -o discogs-masters.sqlite.gz; \
-      curl --fail --silent --show-error --location --retry 3 "$base/discogs-masters.sqlite.gz.sha256" -o discogs-masters.sqlite.gz.sha256; \
-      sha256sum --check discogs-masters.sqlite.gz.sha256; \
-      gzip -d discogs-masters.sqlite.gz; \
-      rm discogs-masters.sqlite.gz.sha256; \
+ARG MUSICBRAINZ_SNAPSHOT
+COPY scripts/install-catalog-snapshots.sh /usr/local/bin/install-catalog-snapshots
+RUN mkdir /catalog && \
+    if [ -n "$DISCOGS_MASTERS_SNAPSHOT$MUSICBRAINZ_SNAPSHOT" ]; then \
+      apt-get update && apt-get install -y --no-install-recommends ca-certificates curl && \
+      install-catalog-snapshots /catalog "$DISCOGS_MASTERS_SNAPSHOT" "$MUSICBRAINZ_SNAPSHOT"; \
     fi
 FROM node:24-bookworm-slim AS runtime
 WORKDIR /app
@@ -30,7 +23,8 @@ COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=catalog --chown=node:node /catalog /app/catalog
-ENV DISCOGS_MASTER_INDEX_PATH=/app/catalog/discogs-masters.sqlite
+ENV DISCOGS_MASTER_INDEX_PATH=/app/catalog/discogs-masters.sqlite \
+    MUSICBRAINZ_INDEX_PATH=/app/catalog/musicbrainz.sqlite
 USER node
 EXPOSE 3000
 CMD ["node","server.js"]
