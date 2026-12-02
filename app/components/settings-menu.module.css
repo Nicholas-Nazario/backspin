@@ -1,4 +1,6 @@
 .settings {
+  grid-column: -2;
+  grid-row: 1;
   justify-self: end;
   min-width: 0;
   position: relative;
@@ -60,14 +62,6 @@
 .service .hint {
   color: var(--color-muted);
   font-size: 12px;
-}
-.notice {
-  padding: 12px;
-  margin: 0 0 16px;
-  border-radius: 12px;
-  background: var(--color-yellow-soft);
-  font-size: 13px;
-  line-height: 1.5;
 }
 
 .catalogPreference {

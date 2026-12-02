@@ -15,13 +15,13 @@ import { spotifyConfiguration } from "../../lib/spotify";
 export async function AppShell({
   children,
   active,
-  error,
+  discogsResult,
   tagline = "Less time choosing, more time listening.",
   spotifyResult,
 }: {
   children: React.ReactNode;
   active: "discover" | "collection" | "spotify";
-  error?: string;
+  discogsResult?: string;
   tagline?: string;
   spotifyResult?: string;
 }) {
@@ -41,52 +41,50 @@ export async function AppShell({
             className={styles.brandLink}
             title="Back to Surprise Me"
           >
-            Backspin
+            <span className={styles.wordmark}>Backspin</span>
             <BrandMark size={36} />
           </Link>
         </h1>
-        {s && (
-          <nav className={styles.navigation} aria-label="Main navigation">
-            <Link
-              className={interaction.navigation}
-              href="/"
-              aria-current={active === "discover" ? "page" : undefined}
-            >
-              <AlienIcon size={19} aria-hidden="true" />
-              Surprise Me
-            </Link>
-            <Link
-              className={interaction.navigation}
-              href="/collection"
-              aria-current={active === "collection" ? "page" : undefined}
-            >
-              <VinylRecordIcon size={19} aria-hidden="true" />
-              Collection
-            </Link>
-            <Link
-              className={interaction.navigation}
-              href="/spotify"
-              aria-current={active === "spotify" ? "page" : undefined}
-            >
-              <PathIcon size={19} aria-hidden="true" />
-              Explore
-            </Link>
-          </nav>
-        )}
+        <nav
+          className={styles.navigation}
+          aria-label="Main navigation"
+          inert={!s}
+        >
+          <Link
+            className={interaction.navigation}
+            href="/"
+            aria-current={active === "discover" ? "page" : undefined}
+          >
+            <AlienIcon size={19} aria-hidden="true" />
+            Surprise Me
+          </Link>
+          <Link
+            className={interaction.navigation}
+            href="/collection"
+            aria-current={active === "collection" ? "page" : undefined}
+          >
+            <VinylRecordIcon size={19} aria-hidden="true" />
+            Collection
+          </Link>
+          <Link
+            className={interaction.navigation}
+            href="/spotify"
+            aria-current={active === "spotify" ? "page" : undefined}
+          >
+            <PathIcon size={19} aria-hidden="true" />
+            Explore
+          </Link>
+        </nav>
         <SettingsMenu
           discogsUsername={s?.username ?? null}
           discogsConfigured={configured}
           spotifyDisplayName={spotify?.displayName ?? null}
           spotifyConfigured={!!spotifyConfiguration()}
+          discogsResult={discogsResult}
           spotifyResult={spotifyResult}
           returnTo={active === "discover" ? "/" : `/${active}`}
         />
       </header>
-      {error && (
-        <p role="alert" className={styles["notice"]}>
-          Discogs connection was not completed. You can try connecting again.
-        </p>
-      )}
       {s ? (
         <>{children}</>
       ) : (

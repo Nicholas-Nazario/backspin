@@ -9,9 +9,9 @@ export const dynamic = "force-dynamic";
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; spotify?: string }>;
+  searchParams: Promise<{ discogs?: string; error?: string; spotify?: string }>;
 }) {
-  const { error, spotify } = await searchParams;
+  const { discogs, error, spotify } = await searchParams;
   const tagline = taglines[randomInt(taglines.length)];
   const account = await session();
   const blockedKeys = account
@@ -20,7 +20,7 @@ export default async function Home({
   return (
     <AppShell
       active="discover"
-      error={error}
+      discogsResult={discogs ?? (error ? "error" : undefined)}
       tagline={tagline}
       spotifyResult={spotify}
     >

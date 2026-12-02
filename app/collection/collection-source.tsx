@@ -11,7 +11,8 @@ import {
 const storageKey = "backspin.collectionUsername";
 
 const CollectionSourceContext = createContext<{
-  username: string;
+  username: string | undefined;
+  revision: number;
   setUsername: (username: string) => void;
 } | null>(null);
 
@@ -20,21 +21,30 @@ export function CollectionSourceProvider({
 }: {
   children: ReactNode;
 }) {
-  const [username, setSourceUsername] = useState("");
-  const [ready, setReady] = useState(false);
+  const [source, setSource] = useState<{
+    username: string | undefined;
+    revision: number;
+  }>({ username: undefined, revision: 0 });
 
+  // Restore before fetching while keeping the initial screen mounted.
   useEffect(() => {
     try {
-      setSourceUsername(sessionStorage.getItem(storageKey) ?? "");
+      setSource({
+        username: sessionStorage.getItem(storageKey) ?? "",
+        revision: 0,
+      });
     } catch {
       // The connected account remains usable when browser storage is blocked.
-    } finally {
-      setReady(true);
+      setSource({ username: "", revision: 0 });
     }
   }, []);
 
   function setUsername(value: string) {
-    setSourceUsername(value);
+    setSource((current) =>
+      current.username === value
+        ? current
+        : { username: value, revision: current.revision + 1 },
+    );
     try {
       if (value) sessionStorage.setItem(storageKey, value);
       else sessionStorage.removeItem(storageKey);
@@ -43,8 +53,8 @@ export function CollectionSourceProvider({
     }
   }
   return (
-    <CollectionSourceContext.Provider value={{ username, setUsername }}>
-      {ready ? children : <p role="status">Opening your crates…</p>}
+    <CollectionSourceContext.Provider value={{ ...source, setUsername }}>
+      {children}
     </CollectionSourceContext.Provider>
   );
 }

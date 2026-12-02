@@ -192,12 +192,6 @@
     background-position: -200% 0;
   }
 }
-.notice {
-  background: var(--color-yellow-soft);
-  padding: 16px;
-  border-radius: 20px;
-  line-height: 1.6;
-}
 .sheet {
   min-width: 0;
   scroll-padding-block: 24px;
@@ -325,6 +319,12 @@
     max-width: min(270px, 42svh);
   }
 }
+@media (max-width: 360px) {
+  .experience {
+    padding-top: 20px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .identity[data-loading="true"] > *::after {
     animation: none;

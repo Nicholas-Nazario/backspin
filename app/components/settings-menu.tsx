@@ -10,24 +10,34 @@ import {
 import { useCollectionSource } from "../collection/collection-source";
 import { useCatalogPreference } from "../spotify/catalog-preference";
 import type { SpotifyReturnPath } from "../../lib/spotify-session";
+import { Feedback } from "./feedback";
 import styles from "./settings-menu.module.css";
 import interaction from "./interaction.module.css";
 
-function connectionNotice(result: string | undefined) {
+function connectionNotice(
+  provider: "Discogs" | "Spotify",
+  result: string | undefined,
+) {
   switch (result) {
     case "connected":
-      return "Spotify is connected.";
+      return `${provider} is connected.`;
     case "disconnected":
-      return "Spotify is disconnected from Backspin.";
+      return `${provider} is disconnected from Backspin.`;
     case "denied":
-      return "Spotify connection was cancelled. Your other connections are unchanged.";
+      return `${provider} connection was cancelled.`;
     case "error":
-      return "Spotify couldn’t connect. Please try again.";
+      return `Couldn’t connect to ${provider}. Try connecting again.`;
     case "unavailable":
-      return "Spotify connection is unavailable right now.";
+      return `${provider} connection is unavailable right now.`;
     default:
       return null;
   }
+}
+
+function connectionTone(result: string | undefined) {
+  if (result === "connected" || result === "disconnected") return "success";
+  if (result === "error" || result === "unavailable") return "error";
+  return "info";
 }
 
 export function SettingsMenu({
@@ -35,6 +45,7 @@ export function SettingsMenu({
   discogsConfigured,
   spotifyDisplayName,
   spotifyConfigured,
+  discogsResult,
   spotifyResult,
   returnTo,
 }: {
@@ -42,6 +53,7 @@ export function SettingsMenu({
   discogsConfigured: boolean;
   spotifyDisplayName: string | null;
   spotifyConfigured: boolean;
+  discogsResult?: string;
   spotifyResult?: string;
   returnTo: SpotifyReturnPath;
 }) {
@@ -51,7 +63,8 @@ export function SettingsMenu({
   const collectionSource = useCollectionSource();
   const sourceUsername = collectionSource?.username;
   const sourceInput = useRef<HTMLInputElement>(null);
-  const notice = connectionNotice(spotifyResult);
+  const discogsNotice = connectionNotice("Discogs", discogsResult);
+  const spotifyNotice = connectionNotice("Spotify", spotifyResult);
 
   useEffect(() => {
     const menu = details.current;
@@ -90,7 +103,11 @@ export function SettingsMenu({
   }
 
   return (
-    <details ref={details} className={styles.settings} open={!!notice}>
+    <details
+      ref={details}
+      className={styles.settings}
+      open={!!(discogsNotice || spotifyNotice)}
+    >
       <summary
         ref={trigger}
         className={styles.trigger}
@@ -104,11 +121,6 @@ export function SettingsMenu({
         <p className={styles.privacy}>
           <a href="/privacy">Privacy and connections</a>
         </p>
-        {notice && (
-          <p className={styles.notice} role="status">
-            {notice}
-          </p>
-        )}
         <section
           className={styles.service}
           aria-labelledby="explore-preference"
@@ -190,6 +202,11 @@ export function SettingsMenu({
           aria-labelledby="discogs-connection"
         >
           <h3 id="discogs-connection">Discogs</h3>
+          {discogsNotice && (
+            <Feedback tone={connectionTone(discogsResult)}>
+              {discogsNotice}
+            </Feedback>
+          )}
           <p className={styles.hint}>
             Your record collection and release details.
           </p>
@@ -251,6 +268,11 @@ export function SettingsMenu({
               />
             </a>
           </h3>
+          {spotifyNotice && (
+            <Feedback tone={connectionTone(spotifyResult)}>
+              {spotifyNotice}
+            </Feedback>
+          )}
           <p className={styles.hint}>
             Connect your Spotify profile. Listening history and playback aren’t
             used yet.

@@ -262,6 +262,7 @@ try {
   const exploreHelp = page.getByRole("button", {
     name: "How Explore picks work",
   });
+  await expect(exploreHelp).toBeVisible();
   const buttonBounds = await exploreHelp.boundingBox();
   const bulbBounds = await exploreHelp.locator("svg").boundingBox();
   assert.ok(buttonBounds && bulbBounds);
@@ -507,11 +508,13 @@ try {
   assert.equal(pickRequests, 5);
 
   await collectionTab.click();
+  await expect(collectionTab).toHaveAttribute("aria-current", "page");
   await connectionsTab.click();
   await expect(refreshPicks).toBeVisible();
   assert.equal(pickRequests, 5);
 
   await collectionTab.click();
+  await expect(collectionTab).toHaveAttribute("aria-current", "page");
   await settings.click();
   await page
     .getByText("Fetch catalog metadata online", { exact: true })

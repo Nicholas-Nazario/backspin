@@ -14,6 +14,7 @@ import {
 import { useCollection } from "../collection/use-collection";
 import { useMasterYears } from "../collection/use-master-years";
 import { Cover } from "../collection/record-card";
+import { CollectionFeedback, Feedback } from "../components/feedback";
 import { ShuffleDeck } from "../components/shuffle-deck";
 import { useCollectionSource } from "../collection/collection-source";
 import { NarrowSheet } from "./narrow-sheet";
@@ -28,15 +29,21 @@ type RecommendationProps = {
 };
 
 export default function Recommendation(props: RecommendationProps) {
-  const username = useCollectionSource()?.username ?? "";
-  return <RecommendationPicker key={username} {...props} username={username} />;
+  const source = useCollectionSource();
+  return (
+    <RecommendationPicker
+      key={source?.revision}
+      {...props}
+      username={source?.username}
+    />
+  );
 }
 
 function RecommendationPicker({
   tagline,
   blockedKeys,
   username,
-}: RecommendationProps & { username: string }) {
+}: RecommendationProps & { username: string | undefined }) {
   const collection = useCollection(username);
   const lookup = useMasterYears(collection.entries, collection.loading);
   const [filters, setFilters] = useState(emptyRecommendationFilters);
@@ -131,29 +138,17 @@ function RecommendationPicker({
           </div>
         </article>
       )}
-      {collection.error && (
-        <div className={styles.notice} role="alert">
-          <p>
-            {username
-              ? collection.error
-              : `We couldn’t open your collection. ${collection.error}`}
-          </p>
-          <button className={interaction.filled} onClick={collection.refresh}>
-            Try loading again
-          </button>
-        </div>
-      )}
       {enabled && !collection.entries.length && username && (
-        <p role="status">This public collection is empty.</p>
+        <Feedback>This public collection is empty.</Feedback>
       )}
       {enabled && !collection.entries.length && !username && (
-        <p role="status">
+        <Feedback>
           Your crates are empty. Add records on Discogs, then{" "}
           <button className={styles.quiet} onClick={collection.refresh}>
             refresh your collection
           </button>
           .
-        </p>
+        </Feedback>
       )}
       {enabled && collection.entries.length > 0 && !eligible.length && (
         <p role="status">
@@ -163,7 +158,7 @@ function RecommendationPicker({
         </p>
       )}
       {enabled && eligible.length > 0 && !pool.length && (
-        <div className={styles.notice} role="status">
+        <Feedback>
           <p>
             No records match those limits. Try another genre or era, or open up
             your whole collection.
@@ -174,7 +169,7 @@ function RecommendationPicker({
           >
             Clear filters
           </button>
-        </div>
+        </Feedback>
       )}
       <div className={styles.actions}>
         <div className={styles.chips} aria-label="Selected filters">
@@ -236,6 +231,7 @@ function RecommendationPicker({
           <SlidersHorizontalIcon size={19} aria-hidden="true" /> Narrow it down
         </button>
       </div>
+      <CollectionFeedback {...collection} showInitialLoading={false} />
       {sheetOpen && (
         <NarrowSheet
           filters={filters}

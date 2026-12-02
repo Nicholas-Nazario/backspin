@@ -10,6 +10,7 @@ import { CollectionFilters, initialFilters } from "./collection/filters";
 import { RecordCard } from "./collection/record-card";
 import { RecordDetails } from "./collection/record-details";
 import { RandomSet } from "./sets/random-set";
+import { CollectionFeedback, Feedback } from "./components/feedback";
 import interaction from "./components/interaction.module.css";
 import styles from "./collection/collection.module.css";
 type CollectionProps = {
@@ -18,15 +19,21 @@ type CollectionProps = {
 };
 
 export default function Collection(props: CollectionProps) {
-  const username = useCollectionSource()?.username ?? "";
-  return <CollectionExplorer key={username} {...props} username={username} />;
+  const source = useCollectionSource();
+  return (
+    <CollectionExplorer
+      key={source?.revision}
+      {...props}
+      username={source?.username}
+    />
+  );
 }
 
 function CollectionExplorer({
   mode = "collection",
   blockedKeys = [],
   username,
-}: CollectionProps & { username: string }) {
+}: CollectionProps & { username: string | undefined }) {
   const collection = useCollection(username);
   const blocked = new Set(blockedKeys);
   const { entries, loading } = collection;
@@ -89,24 +96,11 @@ function CollectionExplorer({
           aria-label="Refresh collection"
           title="Refresh collection"
           onClick={collection.refresh}
+          disabled={loading}
         >
           <ArrowClockwiseIcon size={18} aria-hidden="true" />
         </button>
       </div>
-      {loading && !collection.refreshing && (
-        <p role="status">
-          Opening your crates… Filters currently cover the records loaded so
-          far.
-        </p>
-      )}
-      {collection.error && (
-        <p role="alert" className={styles["notice"]}>
-          {collection.error}
-          <button className={interaction.filled} onClick={collection.refresh}>
-            Retry import
-          </button>
-        </p>
-      )}
       {mode === "collection" && (
         <>
           {" "}
@@ -143,6 +137,7 @@ function CollectionExplorer({
           />
         </>
       )}
+      <CollectionFeedback {...collection} progressive={mode === "collection"} />
       {mode === "sets" && (
         <RandomSet
           standalone
@@ -178,17 +173,26 @@ function CollectionExplorer({
             {loading ? " so far" : ""}
           </p>
           {!loading && !entries.length && !collection.error && (
-            <p className={styles["empty"]}>
+            <Feedback>
               {username
                 ? "This public collection is empty."
                 : "Your collection is empty. Add records on Discogs, then refresh."}
-            </p>
+            </Feedback>
           )}
-          {entries.length > 0 && !groups.length && (
-            <p className={styles["empty"]}>
-              Nothing in this crate matches. Try clearing a filter.
-            </p>
-          )}
+          {!loading &&
+            !collection.error &&
+            entries.length > 0 &&
+            !groups.length && (
+              <Feedback>
+                No records match these filters.{" "}
+                <button
+                  className={interaction.filled}
+                  onClick={() => setFilters(initialFilters)}
+                >
+                  Clear filters
+                </button>
+              </Feedback>
+            )}
           <div className={styles["grid"]} data-testid="record-grid">
             {groups.slice(0, limit).map((group) => (
               <RecordCard
