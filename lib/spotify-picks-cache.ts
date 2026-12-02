@@ -4,6 +4,7 @@ import type { spotifyRecommendations } from "./spotify-recommendations";
 type Scope = ReturnType<typeof spotifyConnectionScope> & {
   collectionUsername: string;
   snapshotDate?: string;
+  musicBrainzSnapshotDate?: string;
   fetchCatalogOnline: boolean;
 };
 type Picks = Awaited<ReturnType<typeof spotifyRecommendations>>;
@@ -16,6 +17,7 @@ const cache = new Map<
     picks: Picks;
     collectionUsername: string;
     snapshotDate?: string;
+    musicBrainzSnapshotDate?: string;
     fetchCatalogOnline: boolean;
     expires: number;
     timer: ReturnType<typeof setTimeout>;
@@ -34,6 +36,7 @@ export function readSpotifyPicks(scope: Scope, now = Date.now()) {
   if (entry.expires > now && scope.expires > now)
     return entry.collectionUsername === scope.collectionUsername &&
       entry.snapshotDate === scope.snapshotDate &&
+      entry.musicBrainzSnapshotDate === scope.musicBrainzSnapshotDate &&
       entry.fetchCatalogOnline === scope.fetchCatalogOnline
       ? entry.picks
       : undefined;
@@ -56,6 +59,7 @@ export function cacheSpotifyPicks(
     picks,
     collectionUsername: scope.collectionUsername,
     snapshotDate: scope.snapshotDate,
+    musicBrainzSnapshotDate: scope.musicBrainzSnapshotDate,
     fetchCatalogOnline: scope.fetchCatalogOnline,
     expires,
     timer,

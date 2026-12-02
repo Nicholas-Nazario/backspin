@@ -412,11 +412,19 @@
   flex-shrink: 0;
 }
 
+.sourceReasons {
+  min-width: 0;
+}
+
 .sourceReason {
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.sourceReason[data-single-line="true"] {
+  -webkit-line-clamp: 1;
 }
 
 .releaseYear,

@@ -1,7 +1,6 @@
-import Database from "better-sqlite3";
-import { statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { albumKey } from "./album-matching";
+import { catalogSnapshot } from "./catalog-snapshot";
 import type { CatalogAlbum } from "./recent-recommendation";
 
 export function masterIndexPath() {
@@ -14,41 +13,7 @@ export function masterIndexPath() {
   );
 }
 
-type Snapshot = {
-  file: string;
-  identity: string;
-  db: Database.Database;
-  date: string;
-};
-let snapshot: Snapshot | undefined;
-
-function openSnapshot() {
-  const file = masterIndexPath();
-  let stat;
-  try {
-    stat = statSync(/* turbopackIgnore: true */ file);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-    snapshot?.db.close();
-    snapshot = undefined;
-    return;
-  }
-  const identity = [stat.dev, stat.ino, stat.size, stat.mtimeMs].join(":");
-  if (snapshot?.file === file && snapshot.identity === identity)
-    return snapshot;
-
-  const db = new Database(file, { readonly: true, fileMustExist: true });
-  try {
-    const metadata = db.prepare("SELECT date FROM snapshot").get() as {
-      date: string;
-    };
-    snapshot?.db.close();
-    return (snapshot = { file, identity, db, date: metadata.date });
-  } catch (error) {
-    db.close();
-    throw error;
-  }
-}
+const openSnapshot = catalogSnapshot(masterIndexPath);
 
 export function masterSnapshotDate() {
   return openSnapshot()?.date;
@@ -57,11 +22,15 @@ export function masterSnapshotDate() {
 export function snapshotMasterYears(ids: number[]) {
   const current = openSnapshot();
   if (!current || !ids.length) return [];
-  const rows: { masterId: number; year: number | null }[] = [];
+  const rows: {
+    masterId: number;
+    year: number | null;
+    albumKey: string | null;
+  }[] = [];
   for (let offset = 0; offset < ids.length; offset += 500) {
     const batch = ids.slice(offset, offset + 500);
     const statement = current.db.prepare(
-      "SELECT id AS masterId, year FROM masters WHERE id IN (" +
+      "SELECT id AS masterId, year, album_key AS albumKey FROM masters WHERE id IN (" +
         batch.map(() => "?").join(",") +
         ")",
     );
@@ -75,17 +44,20 @@ export function snapshotMasterYears(ids: number[]) {
   }));
 }
 
-export function snapshotCatalogAlbum(
+export function snapshotDiscogsMaster(
   title: string,
   artists: string[],
-): CatalogAlbum | null | undefined {
+  masterId?: number,
+): (CatalogAlbum & { masterId: number }) | null | undefined {
   const current = openSnapshot();
   if (!current) return;
   const rows = current.db
     .prepare(
-      "SELECT year, genres, styles FROM masters WHERE album_key = ? LIMIT 2",
+      `SELECT id, year, genres, styles FROM masters
+      WHERE ${masterId === undefined ? "album_key" : "id"} = ? LIMIT 2`,
     )
-    .all(albumKey(title, artists)) as {
+    .all(masterId ?? albumKey(title, artists)) as {
+    id: number;
     year: number | null;
     genres: string;
     styles: string;
@@ -94,8 +66,20 @@ export function snapshotCatalogAlbum(
   if (rows.length > 1) return null;
   const [row] = rows;
   return {
+    masterId: row.id,
     year: row.year,
     genres: JSON.parse(row.genres),
     styles: JSON.parse(row.styles),
   };
+}
+
+export function snapshotCatalogAlbum(
+  title: string,
+  artists: string[],
+  masterId?: number,
+): CatalogAlbum | null | undefined {
+  const master = snapshotDiscogsMaster(title, artists, masterId);
+  if (!master) return master;
+  const { year, genres, styles } = master;
+  return { year, genres, styles };
 }

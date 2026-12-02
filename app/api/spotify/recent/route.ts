@@ -5,6 +5,7 @@ import {
   isDiscogsCollectionUsername,
 } from "../../../../lib/discogs-collection";
 import { masterSnapshotDate } from "../../../../lib/discogs-master-index";
+import { musicBrainzSnapshotDate } from "../../../../lib/musicbrainz-index";
 import { UpstreamError } from "../../../../lib/discogs";
 import { sameOrigin, session } from "../../../../lib/session";
 import { spotifyRecentPlays } from "../../../../lib/spotify";
@@ -51,6 +52,7 @@ export async function POST(request: Request) {
     ...spotifyConnectionScope(discogs, spotify),
     collectionUsername,
     snapshotDate: masterSnapshotDate(),
+    musicBrainzSnapshotDate: musicBrainzSnapshotDate(),
     fetchCatalogOnline,
   };
   const userId = discogs.userId;
@@ -92,6 +94,7 @@ export async function POST(request: Request) {
         status,
         ...timings,
         snapshotDate: scope.snapshotDate ?? null,
+        musicBrainzSnapshotDate: scope.musicBrainzSnapshotDate ?? null,
         ...catalogTimings,
         snapshotMs: Math.round(catalogTimings.snapshotMs),
         liveDiscogsMs: Math.round(catalogTimings.liveDiscogsMs),

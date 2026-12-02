@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   output: "standalone",
   outputFileTracingExcludes: {
-    "/api/**": ["./data/discogs-masters.sqlite"],
+    "/api/**": ["./data/discogs-masters.sqlite", "./data/musicbrainz.sqlite"],
   },
   logging: {
     incomingRequests: { ignore: [/\/api\/(?:auth|spotify)\/callback/] },
