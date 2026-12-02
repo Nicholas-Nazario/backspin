@@ -2,8 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { Entry } from "../../lib/collection";
 import { api } from "./api";
-export function useCollection(username?: string) {
-  const hasSnapshot = useRef(false);
+export function useCollection(username: string | undefined) {
+  const snapshotExpiry = useRef<number | null>(null);
   const [lastUpdated, setLastUpdated] = useState<number | null>(null);
   const [entries, setEntries] = useState<Entry[]>([]),
     [total, setTotal] = useState(0),
@@ -12,19 +12,20 @@ export function useCollection(username?: string) {
     [{ revision, force }, setRequest] = useState({ revision: 0, force: false });
   const [folders, setFolders] = useState<{ id: number; name: string }[]>([]);
   useEffect(() => {
+    if (username === undefined) return;
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
-    const background = hasSnapshot.current;
+    const background = snapshotExpiry.current !== null;
     if (!background) setEntries([]);
     setLoading(true);
     setError("");
     (async () => {
       let expiry = Infinity;
       let fetchedAt = Infinity;
+      const all = new Map<number, Entry>();
       try {
         let page = 1,
           pages = 1;
-        const all = new Map<number, Entry>();
         do {
           const response = await api(
             "/api/discogs?page=" +
@@ -62,12 +63,24 @@ export function useCollection(username?: string) {
         setEntries([...all.values()]);
         setTotal(all.size);
         setLastUpdated(fetchedAt);
-        hasSnapshot.current = true;
+        snapshotExpiry.current = expiry;
       } catch (e) {
         if (!controller.signal.aborted) {
-          // Keep the last view during refresh, but never offer an expired snapshot after failure.
-          setEntries([]);
-          hasSnapshot.current = false;
+          const usableUntil = snapshotExpiry.current ?? (all.size ? expiry : 0);
+          if (usableUntil > Date.now()) {
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+              setEntries([]);
+              setTotal(0);
+              setLastUpdated(null);
+              snapshotExpiry.current = null;
+            }, usableUntil - Date.now());
+          } else {
+            setEntries([]);
+            setTotal(0);
+            setLastUpdated(null);
+            snapshotExpiry.current = null;
+          }
           setError(
             e instanceof Error ? e.message : "Unable to open collection",
           );
@@ -97,7 +110,7 @@ export function useCollection(username?: string) {
     entries,
     total,
     loading,
-    refreshing: loading && hasSnapshot.current,
+    refreshing: loading && snapshotExpiry.current !== null,
     lastUpdated,
     error,
     folders,

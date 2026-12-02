@@ -89,9 +89,9 @@ try {
   });
   await expect(loadingPlayer).toBeVisible();
   await expect(loadingPlayer).toBeDisabled();
-  await expect(page.getByRole("status")).toHaveText(
-    "Getting your records ready…",
-  );
+  await expect(
+    page.getByRole("status").filter({ hasText: "Getting your records ready…" }),
+  ).toHaveText("Getting your records ready…");
   assert.equal(
     await loadingPlayer.evaluate((node) => getComputedStyle(node).opacity),
     "1",
@@ -383,7 +383,7 @@ try {
   ).toBeVisible();
   await expect(result).toHaveCount(0);
   fail = false;
-  await page.getByRole("button", { name: "Try loading again" }).click();
+  await page.getByRole("button", { name: "Retry collection" }).click();
   await expect(drop).toBeEnabled();
   // Cancelling a reveal must not allow its timer to restore a stale pick.
   await page.emulateMedia({ reducedMotion: "no-preference" });

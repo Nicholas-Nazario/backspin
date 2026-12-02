@@ -1,0 +1,64 @@
+.feedback {
+  background: var(--color-accent-soft);
+  border-radius: 12px;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
+}
+
+.feedback[data-tone="error"],
+.feedback[data-tone="warning"] {
+  background: var(--color-yellow-soft);
+}
+
+.feedback > p {
+  margin: 0 0 8px;
+}
+
+.collectionStatus {
+  display: grid;
+}
+
+.statusLine {
+  min-block-size: 1.5rem;
+  font-size: 0.875rem;
+}
+
+.collectionStatus[data-compact="true"] .statusLine {
+  min-block-size: 0;
+}
+
+.collectionStatus[data-progressive="true"] .statusLine {
+  min-block-size: 2lh;
+}
+
+.loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spinner {
+  flex-shrink: 0;
+  animation: spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation: none;
+  }
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}

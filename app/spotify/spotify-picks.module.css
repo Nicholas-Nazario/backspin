@@ -545,3 +545,7 @@
   gap: 8px;
   padding-left: 20px;
 }
+
+.pickRefreshStatus {
+  min-block-size: 1.5rem;
+}

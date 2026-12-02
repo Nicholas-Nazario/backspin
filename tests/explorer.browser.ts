@@ -1,11 +1,14 @@
 // Deterministic browser fixture: no requests to Discogs and no real account data.
-import { chromium } from "@playwright/test";
+import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { collectionFixture } from "./browser-fixture";
 const baseURL = process.env.BACKSPIN_TEST_URL || "http://127.0.0.1:3011";
 const browser = await chromium.launch();
 try {
-  const { page, rememberYear, resolveYearsWith } = await collectionFixture(browser, baseURL);
+  const { page, rememberYear, resolveYearsWith } = await collectionFixture(
+    browser,
+    baseURL,
+  );
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   let masterCalls = 0;
@@ -13,9 +16,28 @@ try {
     masterCalls++;
     return 1971;
   });
-  await page.route("**/api/discogs?*", (route) => {
+  let failRefresh = true;
+  let failCredits = true;
+  let releaseCredits = () => {};
+  const heldCredits = new Promise<void>((resolve) => {
+    releaseCredits = resolve;
+  });
+  await page.route("**/api/discogs?*", async (route) => {
     const q = new URL(route.request().url()).searchParams;
     const kind = q.get("kind");
+    if (kind === "release" && failCredits) {
+      await heldCredits;
+      return route.fulfill({
+        status: 503,
+        json: { error: "Fixture unavailable" },
+      });
+    }
+    if (!kind && q.has("refresh") && failRefresh) {
+      return route.fulfill({
+        status: 503,
+        json: { error: "Fixture unavailable" },
+      });
+    }
     const record = (id: number, title: string, master: number) => ({
       id,
       instance_id: id,
@@ -67,6 +89,21 @@ try {
     await page.getByText("Data provided by Discogs.", { exact: true }).count(),
     1,
   );
+  await page.getByRole("button", { name: "Refresh collection" }).click();
+  await expect(
+    page.getByRole("alert").filter({ hasText: "Showing the previous import." }),
+  ).toBeVisible();
+  await expect(page.getByTestId("record-grid").locator("article")).toHaveCount(
+    3,
+  );
+  failRefresh = false;
+  await page.getByRole("button", { name: "Retry collection" }).click();
+  await expect(
+    page.getByRole("button", { name: "Refresh collection" }),
+  ).toBeEnabled();
+  await expect(
+    page.getByText("Fixture unavailable", { exact: false }),
+  ).toHaveCount(0);
   await page
     .getByRole("button", { name: "Filter by genre Jazz", exact: true })
     .first()
@@ -115,7 +152,16 @@ try {
   await page
     .getByRole("button", { name: "View First Album", exact: true })
     .click();
-  await page.getByRole("dialog").waitFor();
+  const dialog = page.getByRole("dialog");
+  await expect(
+    dialog.getByRole("status").filter({ hasText: "Loading credits…" }),
+  ).toHaveCount(1);
+  releaseCredits();
+  await expect(dialog.getByRole("alert")).toHaveText(
+    "Couldn’t load record credits.",
+  );
+  failCredits = false;
+  await dialog.getByRole("button", { name: "Retry details" }).click();
   await page.getByText("A Producer", { exact: true }).waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await page.getByRole("dialog").isVisible(), false);

@@ -46,6 +46,6 @@ export async function POST(req: Request) {
     response.headers.set("Cache-Control", "no-store");
     return response;
   } catch {
-    return NextResponse.redirect(origin() + "/?error=connect", 303);
+    return NextResponse.redirect(origin() + "/?discogs=unavailable", 303);
   }
 }

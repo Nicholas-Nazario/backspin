@@ -1,3 +1,17 @@
+@font-face {
+  font-family: "Backspin Wordmark";
+  src: url("/fonts/fredoka.ttf") format("truetype");
+  font-style: normal;
+  font-weight: 300 700;
+  font-display: block;
+}
+
+@font-face {
+  font-family: "Backspin Wordmark Fallback";
+  src: local("Arial");
+  size-adjust: 88%;
+}
+
 .header {
   min-width: 0;
   display: grid;
@@ -9,8 +23,10 @@
   position: relative;
 }
 .title {
+  grid-column: 1;
+  grid-row: 1;
   justify-self: start;
-  font-family: "Backspin Display", sans-serif;
+  font-family: "Backspin Wordmark", "Backspin Wordmark Fallback", sans-serif;
   font-weight: 550;
   font-size: 28px;
   letter-spacing: -0.055em;
@@ -25,6 +41,15 @@
   gap: 10px;
   color: var(--color-ink);
   text-decoration: none;
+}
+.wordmark {
+  /* Keep the mark in place while the wordmark font loads. */
+  inline-size: 3.6em;
+  flex: none;
+  white-space: nowrap;
+}
+.brandLink img {
+  flex: none;
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .brandLink img {
@@ -86,12 +111,12 @@
 }
 @media (max-width: 700px) {
   .title {
-    font-family: "Backspin Display", sans-serif;
-    font-weight: 550;
     font-size: 24px;
   }
 }
 .navigation {
+  grid-column: 2;
+  grid-row: 1;
   display: grid;
   grid-template-columns: repeat(3, auto);
   gap: 4px;
@@ -99,6 +124,9 @@
   border: 1px solid var(--color-border);
   border-radius: 30px;
   background: var(--color-surface);
+}
+.navigation[inert] {
+  visibility: hidden;
 }
 .navigation a {
   display: inline-flex;
@@ -116,7 +144,7 @@
 .navigation svg {
   flex-shrink: 0;
 }
-@media (max-width: 700px) {
+@media (max-width: 800px) {
   .header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -131,6 +159,19 @@
 }
 
 @media (max-width: 440px) {
+  .welcome {
+    padding: 12px 12px 40px;
+  }
+
+  .welcome h2 {
+    font-size: 32px;
+    margin-block: 16px 12px;
+  }
+
+  .welcome p {
+    margin-block: 16px;
+  }
+
   .navigation {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }

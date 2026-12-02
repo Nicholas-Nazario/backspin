@@ -16,6 +16,7 @@
   box-sizing: border-box;
 }
 html {
+  scrollbar-gutter: stable;
   --brand-yellow: #ffcb00;
   --brand-orange: #ff6500;
   --brand-peach: #ff9164;

@@ -11,10 +11,7 @@ import {
 import { consumeAttempt } from "../../../../lib/oauth-attempts";
 import { z } from "zod";
 export async function GET(req: Request) {
-  const response = NextResponse.redirect(
-    origin() + "/?error=authorization",
-    303,
-  );
+  const response = NextResponse.redirect(origin() + "/?discogs=error", 303);
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   response.cookies.set("mdj_handshake", "", { ...cookieOptions, maxAge: 0 });
@@ -25,18 +22,20 @@ export async function GET(req: Request) {
     const h = parsed.data,
       u = new URL(req.url);
     if (h.expires <= Date.now() || !consumeAttempt(h.id)) return response;
-    if (
-      u.searchParams.get("oauth_token") !== h.token.key ||
-      !u.searchParams.get("oauth_verifier")
-    )
+    if (u.searchParams.get("denied") === h.token.key) {
+      response.headers.set("Location", origin() + "/?discogs=denied");
+      return response;
+    }
+    const verifier = u.searchParams.get("oauth_verifier");
+    if (u.searchParams.get("oauth_token") !== h.token.key || !verifier)
       return response;
     const token = await oauthToken("/oauth/access_token", h.token, {
-      oauth_verifier: u.searchParams.get("oauth_verifier")!,
+      oauth_verifier: verifier,
     });
     const identity = z
       .object({ id: z.number(), username: z.string().min(1) })
       .parse(await (await request("/oauth/identity", token)).json());
-    response.headers.set("Location", origin());
+    response.headers.set("Location", origin() + "/?discogs=connected");
     response.cookies.set(
       "mdj_session",
       seal({

@@ -11,6 +11,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { spotifyRecommendations } from "../../lib/spotify-recommendations";
 import { originalYear } from "../../lib/collection";
+import {
+  CollectionFeedback,
+  Feedback,
+  LoadingIndicator,
+} from "../components/feedback";
 import { YearStatus } from "../collection/year-status";
 import { useCollectionSource } from "../collection/collection-source";
 import { useCollection } from "../collection/use-collection";
@@ -24,10 +29,13 @@ import interaction from "../components/interaction.module.css";
 
 type Results = Awaited<ReturnType<typeof spotifyRecommendations>>;
 
+type Ready = { phase: "ready"; results: Results; yearProgress: number };
+
 type Status =
-  | { phase: "idle" | "loading" }
-  | { phase: "error"; message: string }
-  | { phase: "ready"; results: Results; yearProgress: number };
+  | { phase: "idle" }
+  | { phase: "loading"; previous: Ready | null }
+  | { phase: "error"; message: string; previous: Ready | null }
+  | Ready;
 
 type Connection = { key: string; expires: number };
 
@@ -46,12 +54,12 @@ export function SpotifyPicks({
 }: {
   connection: Connection | null;
 }) {
-  const username = useCollectionSource()?.username ?? "";
+  const source = useCollectionSource();
   return (
     <SpotifyCollectionPicks
-      key={username}
+      key={source?.revision}
       connection={connection}
-      username={username}
+      username={source?.username}
     />
   );
 }
@@ -61,42 +69,54 @@ function SpotifyCollectionPicks({
   username,
 }: {
   connection: Connection | null;
-  username: string;
+  username: string | undefined;
 }) {
   const { fetchCatalogOnline } = useCatalogPreference();
   const collection = useCollection(username);
   const lookup = useMasterYears(collection.entries, collection.loading);
-  const [status, setStatus] = useState<Status>(() =>
-    connection &&
-    connection.expires > Date.now() &&
-    savedPicks?.key === connection.key &&
-    savedPicks.username === username &&
-    savedPicks.fetchCatalogOnline === fetchCatalogOnline
-      ? { phase: "ready", results: savedPicks.results, yearProgress: 0 }
-      : { phase: "idle" },
-  );
+  const [status, setStatus] = useState<Status>({ phase: "idle" });
+  const restoredPicks = useRef(false);
   useEffect(() => {
+    if (username === undefined || restoredPicks.current) return;
+    restoredPicks.current = true;
     if (
       savedPicks?.key !== connection?.key ||
       savedPicks?.username !== username
-    )
+    ) {
       savedPicks = undefined;
-  }, [connection?.key, username]);
+    } else if (
+      connection &&
+      connection.expires > Date.now() &&
+      savedPicks?.fetchCatalogOnline === fetchCatalogOnline
+    ) {
+      setStatus({
+        phase: "ready",
+        results: savedPicks.results,
+        yearProgress: 0,
+      });
+    }
+  }, [connection, fetchCatalogOnline, username]);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
+
+  const completed =
+    status.phase === "ready"
+      ? status
+      : status.phase === "idle"
+        ? null
+        : status.previous;
 
   function stopSearch() {
     request.current?.abort();
     request.current = null;
-    setStatus({ phase: "idle" });
+    setStatus(completed ?? { phase: "idle" });
   }
 
   async function load(refresh = lookup.progress > 0) {
-    if (request.current) return;
-    savedPicks = undefined;
+    if (username === undefined || request.current) return;
     const controller = new AbortController();
     request.current = controller;
-    setStatus({ phase: "loading" });
+    setStatus({ phase: "loading", previous: completed });
     try {
       const params = new URLSearchParams({
         catalogOnline: fetchCatalogOnline ? "1" : "0",
@@ -123,12 +143,14 @@ function SpotifyCollectionPicks({
           results: data,
           yearProgress: lookup.progress,
         });
-      } else setStatus({ phase: "error", message: data.error });
+      } else
+        setStatus({ phase: "error", message: data.error, previous: completed });
     } catch {
       if (!controller.signal.aborted)
         setStatus({
           phase: "error",
-          message: "Couldn’t load your picks. Try again.",
+          message: "Couldn’t load your picks.",
+          previous: completed,
         });
     } finally {
       if (request.current === controller) request.current = null;
@@ -138,7 +160,7 @@ function SpotifyCollectionPicks({
   const knownYears = collection.entries.filter(
     (record) => originalYear(record, lookup.masters).year !== null,
   ).length;
-  const results = status.phase === "ready" ? status.results : null;
+  const results = completed?.results;
   const picksLoading = status.phase === "loading";
   const canPick =
     !collection.loading && !collection.error && collection.entries.length > 0;
@@ -158,7 +180,7 @@ function SpotifyCollectionPicks({
           <button
             className={`${interaction.quiet} ${styles.refreshPicks}`}
             onClick={() => load(true)}
-            disabled={!canPick}
+            disabled={!canPick || picksLoading}
           >
             <ArrowClockwiseIcon size={18} aria-hidden="true" />
             Refresh picks
@@ -170,25 +192,15 @@ function SpotifyCollectionPicks({
           Find your next spin from recent plays.
         </p>
       )}
-      {!results && collection.loading && !collection.refreshing && (
-        <p role="status">Opening the Discogs collection…</p>
-      )}
-      {collection.error && (
-        <div role="alert">
-          <p>We couldn’t open the collection. {collection.error}</p>
-          <button className={interaction.filled} onClick={collection.refresh}>
-            Try loading again
-          </button>
-        </div>
-      )}
+      <CollectionFeedback {...collection} />
       {!collection.loading &&
         !collection.error &&
         !collection.entries.length && (
-          <p>
+          <Feedback>
             {username
               ? "This public collection is empty."
               : "Add records to your Discogs collection to get Spotify picks."}
-          </p>
+          </Feedback>
         )}
       {!results && (
         <div className={styles.pickStage} data-testid="explore-pick-stage">
@@ -229,24 +241,50 @@ function SpotifyCollectionPicks({
                 <StopIcon size={20} weight="fill" aria-hidden="true" />
               </button>
             </div>
-            {picksLoading && (
-              <span className={styles.loadingAnnouncement} role="status">
-                Finding your picks
-              </span>
-            )}
+            <span className={styles.loadingAnnouncement} role="status">
+              {picksLoading && "Finding your picks"}
+            </span>
           </div>
         </div>
       )}
-      <div aria-live="polite">
-        {status.phase === "error" && <p>{status.message}</p>}
-        {results?.warning && <p>{results.warning}</p>}
+      <div
+        role="status"
+        className={results ? styles.pickRefreshStatus : undefined}
+      >
+        {picksLoading && results && (
+          <LoadingIndicator>Refreshing picks…</LoadingIndicator>
+        )}
+        {status.phase === "ready" &&
+          (status.results.recommended.length > 0 ||
+            status.results.onShelf.length > 0) && (
+            <span className={styles.loadingAnnouncement}>
+              Your picks are ready.
+            </span>
+          )}
+      </div>
+      <div>
+        {status.phase === "error" && (
+          <Feedback tone="error">
+            <p>{status.message}</p>
+            <button
+              className={interaction.filled}
+              onClick={() => load(!!results || lookup.progress > 0)}
+              disabled={!canPick}
+            >
+              Retry picks
+            </button>
+          </Feedback>
+        )}
+        {results?.warning && (
+          <Feedback tone="warning">{results.warning}</Feedback>
+        )}
         {results && !results.recommended.length && !results.onShelf.length && (
-          <p>
+          <Feedback>
             {results.hasRecentPlays
               ? "No strong matches in this collection."
               : "Spotify returned no recent plays."}{" "}
             <Link href="/">Try Surprise Me</Link>.
-          </p>
+          </Feedback>
         )}
         {results && <SpotifyResults {...results} username={username} />}
       </div>
@@ -268,9 +306,9 @@ function SpotifyCollectionPicks({
             count={collection.entries.length}
             loading={collection.loading}
           />
-          {status.phase === "ready" &&
+          {completed &&
             lookup.status === "done" &&
-            lookup.progress !== status.yearProgress && (
+            lookup.progress !== completed.yearProgress && (
               <p>Refresh picks to include newly resolved years.</p>
             )}
         </details>

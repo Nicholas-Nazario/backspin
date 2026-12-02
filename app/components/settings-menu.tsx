@@ -12,24 +12,34 @@ import {
 import { useCollectionSource } from "../collection/collection-source";
 import { useCatalogPreference } from "../spotify/catalog-preference";
 import type { SpotifyReturnPath } from "../../lib/spotify-session";
+import { Feedback } from "./feedback";
 import styles from "./settings-menu.module.css";
 import interaction from "./interaction.module.css";
 
-function connectionNotice(result: string | undefined) {
+function connectionNotice(
+  provider: "Discogs" | "Spotify",
+  result: string | undefined,
+) {
   switch (result) {
     case "connected":
-      return "Spotify is connected.";
+      return `${provider} is connected.`;
     case "disconnected":
-      return "Spotify disconnected.";
+      return `${provider} is disconnected from Backspin.`;
     case "denied":
-      return "Spotify connection cancelled.";
+      return `${provider} connection was cancelled.`;
     case "error":
-      return "Spotify couldn’t connect. Please try again.";
+      return `Couldn’t connect to ${provider}. Try connecting again.`;
     case "unavailable":
-      return "Spotify connection is unavailable right now.";
+      return `${provider} connection is unavailable right now.`;
     default:
       return null;
   }
+}
+
+function connectionTone(result: string | undefined) {
+  if (result === "connected" || result === "disconnected") return "success";
+  if (result === "error" || result === "unavailable") return "error";
+  return "info";
 }
 
 export function SettingsMenu({
@@ -37,6 +47,7 @@ export function SettingsMenu({
   discogsConfigured,
   spotifyDisplayName,
   spotifyConfigured,
+  discogsResult,
   spotifyResult,
   returnTo,
 }: {
@@ -44,6 +55,7 @@ export function SettingsMenu({
   discogsConfigured: boolean;
   spotifyDisplayName: string | null;
   spotifyConfigured: boolean;
+  discogsResult?: string;
   spotifyResult?: string;
   returnTo: SpotifyReturnPath;
 }) {
@@ -53,7 +65,8 @@ export function SettingsMenu({
   const collectionSource = useCollectionSource();
   const sourceUsername = collectionSource?.username;
   const sourceInput = useRef<HTMLInputElement>(null);
-  const notice = connectionNotice(spotifyResult);
+  const discogsNotice = connectionNotice("Discogs", discogsResult);
+  const spotifyNotice = connectionNotice("Spotify", spotifyResult);
 
   useEffect(() => {
     const menu = details.current;
@@ -96,7 +109,11 @@ export function SettingsMenu({
   }
 
   return (
-    <details ref={details} className={styles.settings} open={!!notice}>
+    <details
+      ref={details}
+      className={styles.settings}
+      open={!!(discogsNotice || spotifyNotice)}
+    >
       <summary
         ref={trigger}
         className={styles.trigger}
@@ -117,11 +134,6 @@ export function SettingsMenu({
             <XIcon size={18} aria-hidden="true" />
           </button>
         </header>
-        {notice && (
-          <p className={styles.notice} role="status">
-            {notice}
-          </p>
-        )}
         <section className={styles.service} aria-label="Explore">
           <label className={styles.catalogPreference}>
             <GlobeIcon
@@ -239,6 +251,13 @@ export function SettingsMenu({
                 {discogsUsername ? "Disconnect" : "Connect"}
               </button>
             </form>
+            {discogsNotice && (
+              <div className={styles.accountFeedback}>
+                <Feedback tone={connectionTone(discogsResult)}>
+                  {discogsNotice}
+                </Feedback>
+              </div>
+            )}
           </section>
           <section
             className={styles.account}
@@ -298,6 +317,13 @@ export function SettingsMenu({
                 {spotifyDisplayName ? "Disconnect" : "Connect"}
               </button>
             </form>
+            {spotifyNotice && (
+              <div className={styles.accountFeedback}>
+                <Feedback tone={connectionTone(spotifyResult)}>
+                  {spotifyNotice}
+                </Feedback>
+              </div>
+            )}
           </section>
         </div>
         <footer className={styles.footer}>

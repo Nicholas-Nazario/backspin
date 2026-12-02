@@ -3,6 +3,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { Entry, originalYear } from "../../lib/collection";
 import styles from "./collection.module.css";
 import { api } from "./api";
+import { Feedback } from "../components/feedback";
 import { Cover } from "./record-card";
 type Detail = {
   id: number;
@@ -41,19 +42,19 @@ export function RecordDetails({
 
     api("/api/discogs?kind=release&id=" + active.id, controller.signal)
       .then((b) => {
+        if (controller.signal.aborted) return;
         setDetail(b.data);
         timer = setTimeout(
           () => {
             setDetail(null);
-            setDetailError(
-              "Details expired. Refresh details to load them again.",
-            );
+            setDetailError("Record credits expired.");
           },
           Math.max(0, b.expiresAt - Date.now()),
         );
       })
-      .catch((e) => {
-        if (!controller.signal.aborted) setDetailError(e.message);
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setDetailError("Couldn’t load record credits.");
       });
     return () => {
       controller.abort();
@@ -124,27 +125,13 @@ export function RecordDetails({
                   ),
                 )}
               </div>
-              {!detail && !detailError && <p role="status">Loading credits…</p>}
-              {detailError && <p role="alert">{detailError}</p>}
               <button
                 className={styles["text-button"]}
+                disabled={!detail && !detailError}
                 onClick={() => setDetailReload((v) => v + 1)}
               >
-                Refresh details
+                {detailError ? "Retry details" : "Refresh details"}
               </button>
-              {detail?.extraartists && (
-                <>
-                  <h3>People behind the record</h3>
-                  <ul className={styles["credits"]}>
-                    {detail.extraartists.slice(0, 15).map((c, i) => (
-                      <li key={i}>
-                        <strong>{c.name}</strong>
-                        <span>{c.role}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
               {group.length > 1 && (
                 <label>
                   Owned editions
@@ -166,6 +153,42 @@ export function RecordDetails({
                   </select>
                 </label>
               )}
+              <section
+                className={styles.creditArea}
+                aria-label="People behind the record"
+              >
+                <h3>People behind the record</h3>
+                <div role="status" className={styles.creditStatus}>
+                  {!detail && !detailError
+                    ? "Loading credits…"
+                    : detail
+                      ? "Credits loaded."
+                      : ""}
+                </div>
+                {!detail && !detailError && (
+                  <div className={styles.creditSkeleton} aria-hidden="true">
+                    <span />
+                    <span />
+                    <span />
+                  </div>
+                )}
+                {detailError && <Feedback tone="error">{detailError}</Feedback>}
+                {detail && !detail.extraartists?.length && (
+                  <Feedback>
+                    Discogs lists no credits for this edition.
+                  </Feedback>
+                )}
+                {!!detail?.extraartists?.length && (
+                  <ul className={styles["credits"]}>
+                    {detail.extraartists.slice(0, 15).map((c, i) => (
+                      <li key={i}>
+                        <strong>{c.name}</strong>
+                        <span>{c.role}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
             </div>
           </div>
         </>
