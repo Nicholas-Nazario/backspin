@@ -1,3 +1,5 @@
+import { apiFetch } from "../../lib/api-debug";
+
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ProhibitIcon } from "@phosphor-icons/react";
@@ -20,7 +22,7 @@ export function BlockAlbumButton({
     setError("");
     startTransition(async () => {
       try {
-        const response = await fetch("/api/blocked-albums", {
+        const response = await apiFetch("/api/blocked-albums", {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ key: albumKey, blocked: !blocked }),

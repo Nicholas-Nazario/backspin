@@ -1,3 +1,4 @@
+import { apiFetch } from "./api-debug";
 import { setTimeout as delay } from "node:timers/promises";
 import OAuth from "oauth-1.0a";
 import { createHmac } from "node:crypto";
@@ -47,16 +48,20 @@ export async function request(
     );
     const auth = oauth.toHeader({ ...signed, ...extra });
     const timeout = AbortSignal.timeout(20000);
-    const response = await fetcher(requestUrl, {
-      method,
-      headers: {
-        ...auth,
-        "User-Agent": process.env.DISCOGS_USER_AGENT || "MysteryDJ/0.1",
-        Accept: "application/vnd.discogs.v2.discogs+json",
+    const response = await apiFetch(
+      requestUrl,
+      {
+        method,
+        headers: {
+          ...auth,
+          "User-Agent": process.env.DISCOGS_USER_AGENT || "MysteryDJ/0.1",
+          Accept: "application/vnd.discogs.v2.discogs+json",
+        },
+        cache: "no-store",
+        signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
       },
-      cache: "no-store",
-      signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    });
+      fetcher,
+    );
     const limit = Number(response.headers.get("x-discogs-ratelimit")) || 60;
     nextRequest = Date.now() + Math.max(1100, Math.ceil(60000 / limit));
     const retryHeader = response.headers.get("retry-after");

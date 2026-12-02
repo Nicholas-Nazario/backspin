@@ -139,3 +139,9 @@ tar -xOf release-group.tar.xz mbdump/release-group |
 Use the date from your dump. The default output is `musicbrainz.sqlite` beside `DATABASE_PATH`. Set `MUSICBRAINZ_INDEX_PATH` to use a different file. The importer also accepts a JSONL filename in place of stdin and an optional fourth argument for release JSONL after the output path. Release rows add Spotify album URLs from MusicBrainz relationships. Release-group rows include Discogs master links when available. The catalog also supports an unambiguous normalized title and artist match.
 
 MusicBrainz dates and links are covered by the core data license. Imported MusicBrainz genre assignments have separate CC BY-NC-SA 3.0 terms and remain attributable to MusicBrainz. See the [MusicBrainz JSON dump licenses](https://musicbrainz.org/doc/Development/JSON_Data_Dumps#Licenses).
+
+## Local API tracing
+
+Set `NEXT_PUBLIC_LOCAL_API_DEBUG=1` in `.env.local` and restart the development server. Use a loopback `APP_URL` and bind the dev server to a loopback interface, for example `npm run dev -- --hostname 127.0.0.1 --port 3011`. The flag is available to the browser for its own console traces. Tracing also requires development mode, so setting the flag in a production build does not activate logs.
+
+Filter for `api.debug` in the dev server output for Discogs and Spotify requests, or in the browser console for Backspin API fetches. Traces include timing, status, headers, and structured bodies with sensitive fields redacted. OAuth payloads and unstructured bodies are omitted. Traces can still include listening history and collection data, so keep them local.
