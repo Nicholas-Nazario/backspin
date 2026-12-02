@@ -1,5 +1,7 @@
 "use client";
 
+import { apiFetch } from "../../lib/api-debug";
+
 import {
   ArrowClockwiseIcon,
   StopIcon,
@@ -101,7 +103,7 @@ function SpotifyCollectionPicks({
       });
       if (refresh) params.set("refresh", "1");
       if (username) params.set("username", username);
-      const response = await fetch(`/api/spotify/recent?${params}`, {
+      const response = await apiFetch(`/api/spotify/recent?${params}`, {
         method: "POST",
         cache: "no-store",
         signal: controller.signal,

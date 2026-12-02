@@ -1,3 +1,4 @@
+import { apiFetch } from "./api-debug";
 import { z } from "zod";
 import { origin } from "./session";
 
@@ -44,24 +45,28 @@ export async function exchangeSpotifyCode(
 ) {
   const config = spotifyConfiguration();
   if (!config) throw new Error("Spotify connection is not configured");
-  const response = await fetcher("https://accounts.spotify.com/api/token", {
-    method: "POST",
-    headers: {
-      Authorization:
-        "Basic " +
-        Buffer.from(`${config.clientId}:${config.clientSecret}`).toString(
-          "base64",
-        ),
-      "Content-Type": "application/x-www-form-urlencoded",
+  const response = await apiFetch(
+    "https://accounts.spotify.com/api/token",
+    {
+      method: "POST",
+      headers: {
+        Authorization:
+          "Basic " +
+          Buffer.from(`${config.clientId}:${config.clientSecret}`).toString(
+            "base64",
+          ),
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        redirect_uri: config.redirectUri,
+      }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
     },
-    body: new URLSearchParams({
-      grant_type: "authorization_code",
-      code,
-      redirect_uri: config.redirectUri,
-    }),
-    cache: "no-store",
-    signal: AbortSignal.timeout(20000),
-  });
+    fetcher,
+  );
   if (!response.ok) throw new Error("Spotify authorization failed");
   const token = z
     .object({
@@ -81,11 +86,15 @@ export async function spotifyDisplayName(
   accessToken: string,
   fetcher: typeof fetch = fetch,
 ) {
-  const response = await fetcher("https://api.spotify.com/v1/me", {
-    headers: { Authorization: `Bearer ${accessToken}` },
-    cache: "no-store",
-    signal: AbortSignal.timeout(20000),
-  });
+  const response = await apiFetch(
+    "https://api.spotify.com/v1/me",
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(20000),
+    },
+    fetcher,
+  );
   if (!response.ok) throw new Error("Spotify profile could not be loaded");
   const profile = z
     .object({ display_name: z.string().max(200).nullable() })
@@ -109,7 +118,7 @@ export async function spotifyRecentPlays(
   accessToken: string,
   signal: AbortSignal,
 ) {
-  const response = await fetch(
+  const response = await apiFetch(
     "https://api.spotify.com/v1/me/player/recently-played?limit=50",
     {
       headers: { Authorization: `Bearer ${accessToken}` },
