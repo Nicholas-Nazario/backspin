@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -116,6 +116,50 @@ test("OAuth extras are signed and sent, upstream errors are sanitized", async ()
       e.status === 429 &&
       e.retryAfter === 2 &&
       !e.message.includes("sensitive"),
+  );
+});
+
+test("Discogs search signs spaces and literal plus signs as distinct query values", async () => {
+  process.env.DISCOGS_CONSUMER_KEY = "app";
+  process.env.DISCOGS_CONSUMER_SECRET = "app-secret";
+  resetScheduler();
+  const path =
+    "/database/search?" +
+    new URLSearchParams({
+      q: "Artist A+B",
+      type: "master",
+    });
+  await request(
+    path,
+    { key: "user", secret: "user-secret" },
+    "GET",
+    {},
+    async (input, options) => {
+      const url = new URL(String(input));
+      assert.equal(url.searchParams.get("q"), "Artist A+B");
+      const header = new Headers(options?.headers).get("authorization")!;
+      const oauth = new Map(
+        [...header.matchAll(/(oauth_\w+)="([^"]*)"/g)].map(
+          ([, name, value]) => [name, decodeURIComponent(value)],
+        ),
+      );
+      const signature = oauth.get("oauth_signature");
+      oauth.delete("oauth_signature");
+      const parameters = [...oauth, ...url.searchParams]
+        .sort(([left], [right]) => left.localeCompare(right, "en"))
+        .map(([name, value]) => `${name}=${encodeURIComponent(value)}`)
+        .join("&");
+      const base = ["GET", url.origin + url.pathname, parameters]
+        .map(encodeURIComponent)
+        .join("&");
+      assert.equal(
+        signature,
+        createHmac("sha1", "app-secret&user-secret")
+          .update(base)
+          .digest("base64"),
+      );
+      return Response.json({});
+    },
   );
 });
 

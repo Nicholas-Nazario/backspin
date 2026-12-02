@@ -37,11 +37,17 @@ export async function request(
       hash_function: (base, key) =>
         createHmac("sha1", key).update(base).digest("base64"),
     });
-    const url = "https://api.discogs.com" + path;
-    const signed = oauth.authorize({ url, method, data: extra }, token);
+    const url = new URL("https://api.discogs.com" + path);
+    // oauth-1.0a decodes percent escapes but treats a raw plus as a literal plus.
+    const query = url.search.replaceAll("+", "%20");
+    const requestUrl = url.origin + url.pathname + query;
+    const signed = oauth.authorize(
+      { url: requestUrl, method, data: extra },
+      token,
+    );
     const auth = oauth.toHeader({ ...signed, ...extra });
     const timeout = AbortSignal.timeout(20000);
-    const response = await fetcher(url, {
+    const response = await fetcher(requestUrl, {
       method,
       headers: {
         ...auth,

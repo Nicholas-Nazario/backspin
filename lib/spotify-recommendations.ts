@@ -20,6 +20,7 @@ export async function spotifyRecommendations(
   catalogOptions?: CatalogLookupOptions,
 ) {
   const catalog = new Map<string, CatalogAlbum>();
+  let lookupOptions = catalogOptions;
   let warning: string | undefined;
   for (const play of missingCatalogAlbums(entries, plays)) {
     signal.throwIfAborted();
@@ -30,16 +31,16 @@ export async function spotifyRecommendations(
         token,
         signal,
         undefined,
-        catalogOptions,
+        lookupOptions,
       );
       if (album) catalog.set(albumKey(play.album, play.artists), album);
     } catch (error) {
       signal.throwIfAborted();
-      warning =
+      warning ??=
         error instanceof UpstreamError && error.status === 429
           ? "Discogs limited catalog requests. Some possible matches are missing."
           : "Discogs couldn’t finish the catalog search. Some possible matches are missing.";
-      break;
+      lookupOptions = { ...lookupOptions, fetchCatalogOnline: false };
     }
   }
   return {
