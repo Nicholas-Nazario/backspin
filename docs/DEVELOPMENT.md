@@ -125,6 +125,12 @@ npm run deploy:discogs-masters
 
 Pass a date to pin an older catalog, for example `npm run deploy:discogs-masters -- 20261101`. The Docker build downloads and verifies the chosen asset, then includes the index at `/app/catalog/discogs-masters.sqlite`. The command deploys the app code in your checkout along with the selected snapshot. A plain `fly deploy` uses the snapshot pinned in `fly.toml`. The script overrides that pin for a single deployment.
 
+## Catalog snapshots on Fly
+
+Fly builds both catalog indexes from dated GitHub release assets. The dates are pinned by `DISCOGS_MASTERS_SNAPSHOT` and `MUSICBRAINZ_SNAPSHOT` in `fly.toml`. One installer downloads each configured archive, verifies its SHA-256 checksum, and extracts the SQLite file. The runtime image carries the two extracted indexes in `/app/catalog`. The persistent `/data` volume continues to hold the writable application database.
+
+To update a catalog, publish its dated checksum and archive, then change its pin. Deploying with a previous pin rolls back that catalog. For private local builds, either build argument can be omitted to skip its index.
+
 ## Local MusicBrainz catalog
 
 Explore can read a versioned MusicBrainz SQLite snapshot alongside the Discogs masters snapshot. Discogs supplies shelf membership, its existing genres and styles, and the first choice of original year. A confident MusicBrainz release-group match supplies a fallback year and makes MusicBrainz genre evidence available to the catalog. Explore still uses its current recommendation rules and makes zero live MusicBrainz requests.

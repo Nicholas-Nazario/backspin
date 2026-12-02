@@ -8,6 +8,7 @@ primary_region = 'ewr'
 
 [build.args]
   DISCOGS_MASTERS_SNAPSHOT = "20261101"
+  MUSICBRAINZ_SNAPSHOT = "20261125"
 
 [env]
   APP_URL = 'https://backspin.fly.dev'
