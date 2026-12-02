@@ -52,12 +52,12 @@ cp .env.example .env.local
 ```
 
 1. Register an application in [Discogs developer settings](https://www.discogs.com/settings/developers).
-2. Set its callback URL to `http://localhost:3000/api/auth/callback`.
+2. Set its callback URL to `http://127.0.0.1:3011/api/auth/callback`.
 3. Fill in `.env.local`:
 
    | Variable                  | Value                                                                   |
    | ------------------------- | ----------------------------------------------------------------------- |
-   | `APP_URL`                 | `http://localhost:3000`; must match your browser origin.                |
+   | `APP_URL`                 | `http://127.0.0.1:3011`; must match your browser origin.                |
    | `DISCOGS_CONSUMER_KEY`    | Your Discogs application's consumer key.                                |
    | `DISCOGS_CONSUMER_SECRET` | Your Discogs application's consumer secret.                             |
    | `SESSION_KEY`             | Generate locally with `openssl rand -hex 32`.                           |
@@ -71,7 +71,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000) and connect Discogs. If you use another port, update both `APP_URL` and the Discogs callback URL to match.
+Open [127.0.0.1:3011](http://127.0.0.1:3011) and connect Discogs. If you use another port, update both `APP_URL` and the Discogs callback URL to match.
 
 ## Development
 

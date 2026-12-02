@@ -2,7 +2,7 @@ import type { Browser, BrowserContext } from "@playwright/test";
 import { seal } from "../lib/session";
 export async function collectionFixture(
   browser: Browser | BrowserContext,
-  baseURL = "http://localhost:3000",
+  baseURL = "http://127.0.0.1:3011",
 ) {
   const page = await browser.newPage();
   const cached = new Map<

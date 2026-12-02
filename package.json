@@ -7,7 +7,7 @@
     "doc": "docs"
   },
   "scripts": {
-    "dev": "next dev",
+    "dev": "PORT=${PORT:-3011} next dev",
     "build": "next build && cp -R .next/static .next/standalone/.next/ && cp -R public .next/standalone/",
     "start": "node .next/standalone/server.js",
     "typecheck": "tsc --noEmit",

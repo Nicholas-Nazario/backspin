@@ -1,7 +1,7 @@
 import { chromium, webkit, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { collectionFixture } from "./browser-fixture";
-const baseURL = process.env.BACKSPIN_TEST_URL || "http://localhost:3000";
+const baseURL = process.env.BACKSPIN_TEST_URL || "http://127.0.0.1:3011";
 const engine = process.env.MOBILE_BROWSER === "webkit" ? webkit : chromium;
 const browser = await engine.launch();
 try {

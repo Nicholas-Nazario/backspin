@@ -8,7 +8,7 @@ The hosted app is available at [backspin.fly.dev](https://backspin.fly.dev). Thi
 
 Use Node 24 and npm. Run `npm ci`, copy `.env.example` to `.env.local`, then run `npm run dev`.
 
-Register an application at https://www.discogs.com/settings/developers and put its consumer key/secret directly into `.env.local`. Set its callback to `http://localhost:3000/api/auth/callback`. Set `SESSION_KEY` to the output of `openssl rand -hex 32`. Never paste secrets into chat or commit them. `APP_URL` must match the browser origin. Visit http://localhost:3000 and connect.
+Register an application at https://www.discogs.com/settings/developers and put its consumer key/secret directly into `.env.local`. Set its callback to `http://127.0.0.1:3011/api/auth/callback`. Set `SESSION_KEY` to the output of `openssl rand -hex 32`. Never paste secrets into chat or commit them. `APP_URL` must match the browser origin. Visit http://127.0.0.1:3011 and connect.
 
 `npm test`, `npm run typecheck`, and `npm run build` verify the foundation. No mocked collection is presented as a real connection. Check private collection access with your authorized account. Click a record title to fetch release genres/styles. Collection pages load progressively (50 instances per upstream request); the grid shows 60 cards initially with a show-more control. Collection snapshots reload after five hours or when you select **Refresh collection**.
 
@@ -68,7 +68,7 @@ The user reviewed the static room in the local app and approved 4B on November 1
 
 The room typography is scoped against collection-page heading rules. Dense identity blocks use the open space above the jacket, clamp long titles to two/three lines according to available scene width, and keep genre labels on one row; full text stays available in details. Fixture bounds checks include an unusually long artist/title pair at 720p–4K.
 
-The room browser fixture also covers full transition order and one-time identity commit, actual CSS rotation, manual pause/return, rapid navigation, visibility-event simulation, changing reduced-motion preference, compact changes, refresh during a swap and stop cleanup. `BACKSPIN_TEST_URL` optionally points this fixture at an isolated production server; existing fixture callers default to localhost:3000. Visibility simulation validates event handling, not operating-system tab throttling. Accelerated clocks do not establish thirty minutes of real viewing comfort.
+The room browser fixture also covers full transition order and one-time identity commit, actual CSS rotation, manual pause/return, rapid navigation, visibility-event simulation, changing reduced-motion preference, compact changes, refresh during a swap and stop cleanup. `BACKSPIN_TEST_URL` optionally points this fixture at an isolated production server; existing fixture callers default to 127.0.0.1:3011. Visibility simulation validates event handling, not operating-system tab throttling. Accelerated clocks do not establish thirty minutes of real viewing comfort.
 
 ### Bottom-bar preview and lighting
 
