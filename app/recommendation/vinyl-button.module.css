@@ -64,15 +64,6 @@
 .button[data-motion="rolling"] .disc {
   animation: roll-record 700ms linear both;
 }
-.loadingMessage {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 @keyframes spin-record {
   to {
     transform: rotate(360deg);

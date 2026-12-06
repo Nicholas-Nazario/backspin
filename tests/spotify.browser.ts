@@ -230,7 +230,7 @@ try {
   await tuner.click();
   await expect(tuner).toBeDisabled();
   await expect(stop).toBeEnabled();
-  await expect(pickStage.getByRole("status")).toHaveText("Finding your picks");
+  await expect(pickStage.getByRole("status")).toHaveText("Finding your picks…");
   const readout = receiver.getByTestId("tuner-readout");
   const messages = [
     "Reading plays",

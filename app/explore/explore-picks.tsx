@@ -195,10 +195,10 @@ function ListeningCollectionPicks({
                 <StopIcon size={20} weight="fill" aria-hidden="true" />
               </button>
             </div>
-            <span className={styles.loadingAnnouncement} role="status">
-              {picksLoading && "Finding your picks"}
-            </span>
           </div>
+          <span className={styles.loadingAnnouncement} role="status">
+            {picksLoading && "Finding your picks…"}
+          </span>
         </div>
       )}
       <div

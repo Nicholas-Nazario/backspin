@@ -3,7 +3,7 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  font-size: 13px;
+  font-size: var(--type-support);
   cursor: pointer;
   user-select: none;
 }

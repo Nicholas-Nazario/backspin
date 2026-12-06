@@ -1,4 +1,9 @@
 .feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 1rem;
+  line-height: 1.5;
   background: var(--color-accent-soft);
   border-radius: 12px;
   padding: 12px 16px;
@@ -10,7 +15,18 @@
   background: var(--color-yellow-soft);
 }
 
-.feedback > p {
+.feedback > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.feedback[data-inline="true"] {
+  background: transparent;
+  padding: 4px 0;
+  font-size: var(--type-support);
+}
+
+.feedback > div > p {
   margin: 0 0 8px;
 }
 
@@ -20,7 +36,7 @@
 
 .statusLine {
   min-block-size: 1.5rem;
-  font-size: 0.875rem;
+  font-size: var(--type-support);
 }
 
 .collectionStatus[data-compact="true"] .statusLine {
@@ -32,6 +48,8 @@
 }
 
 .loading {
+  font-size: var(--type-support);
+  line-height: 1.45;
   display: inline-flex;
   align-items: center;
   gap: 8px;

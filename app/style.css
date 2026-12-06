@@ -17,6 +17,14 @@
 }
 html {
   scrollbar-gutter: stable;
+  --type-page: clamp(2rem, 6vw, 2.75rem);
+  --type-section: 1.5rem;
+  --type-record: 1.125rem;
+  --type-body: 1rem;
+  --type-support: 0.875rem;
+  --type-caption: 0.75rem;
+  --heading-face: "Backspin Display", sans-serif;
+  --overlay-scrim: rgb(48 43 36 / 40%);
   --brand-yellow: #ffcb00;
   --brand-orange: #ff6500;
   --brand-peach: #ff9164;
@@ -48,6 +56,8 @@ body {
   margin: 0;
   background: var(--color-background);
   color: var(--color-ink);
+  font-size: var(--type-body);
+  line-height: 1.5;
   font-family: "Backspin Body", Arial, sans-serif;
 }
 main {
@@ -97,7 +107,7 @@ select {
   background: var(--color-surface);
   color: var(--color-ink);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 input:focus-visible,
 select:focus-visible {
@@ -112,12 +122,6 @@ a {
     padding: 20px max(16px, env(safe-area-inset-right))
       max(25px, env(safe-area-inset-bottom))
       max(16px, env(safe-area-inset-left));
-  }
-}
-@media (max-width: 700px), (pointer: coarse) {
-  input,
-  select {
-    font-size: 16px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

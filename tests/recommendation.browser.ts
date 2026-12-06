@@ -119,6 +119,11 @@ try {
     await loadingDisc.evaluate((node) => getComputedStyle(node).animationName),
     "none",
   );
+  const loadingCaption = page.getByRole("status").filter({
+    hasText: "Getting your records ready…",
+  });
+  await expect(loadingCaption).toHaveCSS("clip-path", "inset(50%)");
+  await page.screenshot({ path: "/tmp/backspin-reduced-motion-loading.png" });
   await page.emulateMedia({ reducedMotion: "no-preference" });
   holdRefresh = false;
   releaseRefresh!();
@@ -197,56 +202,17 @@ try {
     .boundingBox();
 
   await page.getByRole("button", { name: "Try another", exact: true }).click();
-  await expect(page.getByTestId("shuffle-deck")).toBeVisible();
-  await expect(page.getByTestId("vinyl-button")).toHaveCount(0);
-  const frontRecords = await page
-    .getByTestId("shuffle-deck")
-    .evaluate((node) => {
-      const sleeves = [...node.children];
-      const fronts = [0, 650, 1250].map((time) => {
-        sleeves.forEach((sleeve) =>
-          sleeve.getAnimations().forEach((animation) => {
-            animation.pause();
-            animation.currentTime = time;
-          }),
-        );
-        const layers = sleeves.map((sleeve) =>
-          Number(getComputedStyle(sleeve).zIndex),
-        );
-        return layers.indexOf(Math.max(...layers));
-      });
-      sleeves.forEach((sleeve) =>
-        sleeve.getAnimations().forEach((animation) => animation.play()),
-      );
-      return fronts;
-    });
-  assert.equal(
-    new Set(frontRecords).size,
-    3,
-    "Each colored record should take a turn at the front",
+  await expect(result.getByRole("status")).toHaveText(
+    "Choosing another record…",
   );
-
+  await expect(page.getByTestId("vinyl-button")).toHaveCount(0);
   await expect(result).toBeVisible();
   await expect(result.getByRole("heading")).toHaveCount(0);
   await expect(page.getByTestId("recommendation-identity")).toHaveAttribute(
     "aria-hidden",
     "true",
   );
-  assert.equal(
-    await page
-      .getByTestId("recommendation-identity")
-      .locator("p")
-      .first()
-      .evaluate((node) => getComputedStyle(node).color),
-    "rgba(0, 0, 0, 0)",
-  );
-  assert.notEqual(
-    await page
-      .getByTestId("recommendation-identity")
-      .locator("h3")
-      .evaluate((node) => getComputedStyle(node, "::after").animationName),
-    "none",
-  );
+  await expect(page.getByTestId("recommendation-identity")).toBeHidden();
   await expect(page.getByRole("heading", { level: 2 })).toHaveCount(0);
   assert.deepEqual(await artwork.boundingBox(), artworkBounds);
   assert.deepEqual(

@@ -1,22 +1,37 @@
 import type { ReactNode } from "react";
-import { ArrowClockwiseIcon } from "@phosphor-icons/react";
+import {
+  ArrowClockwiseIcon,
+  CheckCircleIcon,
+  WarningCircleIcon,
+  WarningIcon,
+} from "@phosphor-icons/react";
 import interaction from "./interaction.module.css";
 import styles from "./feedback.module.css";
 
 export function Feedback({
   tone = "info",
+  inline = false,
   children,
 }: {
+  inline?: boolean;
   tone?: "info" | "success" | "warning" | "error";
   children: ReactNode;
 }) {
+  const Icon = {
+    info: null,
+    success: CheckCircleIcon,
+    warning: WarningCircleIcon,
+    error: WarningIcon,
+  }[tone];
   return (
     <div
+      data-inline={inline}
       className={styles.feedback}
       data-tone={tone}
       role={tone === "error" ? "alert" : "status"}
     >
-      {children}
+      {Icon && <Icon size={20} aria-hidden="true" />}
+      <div>{children}</div>
     </div>
   );
 }
@@ -29,7 +44,7 @@ export function LoadingIndicator({ children }: { children?: ReactNode }) {
         size={18}
         aria-hidden="true"
       />
-      {children}
+      <span className={styles.visuallyHidden}>{children}</span>
     </span>
   );
 }

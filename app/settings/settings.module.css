@@ -26,7 +26,7 @@
 }
 
 .account h5 {
-  font-size: 14px;
+  font-size: var(--type-support);
 }
 
 .account h5 img {
@@ -48,7 +48,7 @@
 
 .hint {
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--type-support);
   line-height: 1.35;
 }
 
@@ -58,7 +58,7 @@
 
 .catalogPreference {
   min-height: 44px;
-  font-size: 14px;
+  font-size: var(--type-support);
   font-weight: 600;
   cursor: pointer;
 }
@@ -111,7 +111,7 @@
 .sourceForm {
   display: grid;
   gap: 5px;
-  font-size: 13px;
+  font-size: var(--type-support);
 }
 
 .sourceForm input {
@@ -124,12 +124,13 @@
   background: var(--color-surface);
   color: inherit;
   font: inherit;
+  font-size: var(--type-body);
 }
 
 .selectedSource {
   justify-content: space-between;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--type-support);
 }
 
 .primary {
@@ -148,7 +149,7 @@
 .sourceControls button {
   flex-shrink: 0;
   padding-inline: 12px;
-  font-size: 13px;
+  font-size: var(--type-support);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -172,7 +173,7 @@
 }
 
 .panel::backdrop {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--overlay-scrim);
 }
 
 .panelHeader {
@@ -186,6 +187,10 @@
   padding: 10px 16px;
   border-bottom: 1px solid var(--color-border);
   background: var(--color-surface);
+}
+
+.panelHeader h2 {
+  font: 550 var(--type-section) / 1.25 var(--heading-face);
 }
 
 .panelHeader h2,
@@ -247,7 +252,7 @@
   color: var(--color-ink);
 }
 .prompt::backdrop {
-  background: rgba(0, 0, 0, 0.35);
+  background: var(--overlay-scrim);
 }
 .prompt form {
   margin-block: 0.75rem;
@@ -259,7 +264,7 @@
   flex-wrap: wrap;
   gap: 4px 10px;
   min-height: 20px;
-  font-size: 13px;
+  font-size: var(--type-support);
   overflow-wrap: anywhere;
 }
 
