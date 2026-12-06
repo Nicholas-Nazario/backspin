@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   GearSixIcon,
   DiscIcon,
@@ -9,9 +9,11 @@ import {
   XIcon,
   ArrowUpRightIcon,
 } from "@phosphor-icons/react";
+import { api } from "../collection/api";
 import { useCollectionSource } from "../collection/collection-source";
 import { useCatalogPreference } from "../spotify/catalog-preference";
 import type { SpotifyReturnPath } from "../../lib/spotify-session";
+import { PublicCollectionForm } from "./public-collection-form";
 import { Feedback } from "./feedback";
 import styles from "./settings-menu.module.css";
 import interaction from "./interaction.module.css";
@@ -42,8 +44,42 @@ function connectionTone(result: string | undefined) {
   return "info";
 }
 
+function PublicCollectionStatus({ username }: { username: string }) {
+  const [count, setCount] = useState<number | null | undefined>(undefined);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    api("/api/discogs?kind=collection&page=1", controller.signal)
+      .then(({ data }) => {
+        const items = data?.pagination?.items;
+        if (!controller.signal.aborted)
+          setCount(Number.isInteger(items) && items >= 0 ? items : null);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setCount(null);
+      });
+    return () => controller.abort();
+  }, [username]);
+
+  return (
+    <div className={styles.publicCollectionStatus}>
+      <strong>{username}</strong>
+      <span>Connected</span>
+      <span aria-live="polite">
+        {count === undefined
+          ? "Loading count…"
+          : count === null
+            ? "Count unavailable"
+            : `${count.toLocaleString()} ${count === 1 ? "record" : "records"}`}
+      </span>
+    </div>
+  );
+}
+
 export function SettingsMenu({
   discogsUsername,
+  publicUsername,
+  publicCollectionResult,
   discogsConfigured,
   spotifyDisplayName,
   spotifyConfigured,
@@ -52,6 +88,8 @@ export function SettingsMenu({
   returnTo,
 }: {
   discogsUsername: string | null;
+  publicUsername?: string;
+  publicCollectionResult?: string;
   discogsConfigured: boolean;
   spotifyDisplayName: string | null;
   spotifyConfigured: boolean;
@@ -59,6 +97,7 @@ export function SettingsMenu({
   spotifyResult?: string;
   returnTo: SpotifyReturnPath;
 }) {
+  const [isOpen, setIsOpen] = useState(false);
   const details = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
   const { fetchCatalogOnline, setFetchCatalogOnline } = useCatalogPreference();
@@ -111,8 +150,15 @@ export function SettingsMenu({
   return (
     <details
       ref={details}
+      onToggle={(event) => setIsOpen(event.currentTarget.open)}
       className={styles.settings}
-      open={!!(discogsNotice || spotifyNotice)}
+      open={
+        !!(
+          discogsNotice ||
+          spotifyNotice ||
+          (publicUsername && publicCollectionResult)
+        )
+      }
     >
       <summary
         ref={trigger}
@@ -214,6 +260,24 @@ export function SettingsMenu({
             )}
           </section>
         )}
+        {publicUsername && (
+          <section
+            className={styles.service}
+            aria-labelledby="public-collection-source"
+          >
+            <h3 id="public-collection-source">Public collection</h3>
+            {isOpen && (
+              <PublicCollectionStatus
+                key={publicUsername}
+                username={publicUsername}
+              />
+            )}
+            <PublicCollectionForm
+              username={publicUsername}
+              result={publicCollectionResult}
+            />
+          </section>
+        )}
         <div className={styles.accounts}>
           <h3>Connected accounts</h3>
           <section
@@ -229,7 +293,11 @@ export function SettingsMenu({
                     Connected as <strong>{discogsUsername}</strong>
                   </>
                 ) : discogsConfigured ? (
-                  "Not connected"
+                  publicUsername ? (
+                    "Connect to use your own collection"
+                  ) : (
+                    "Not connected"
+                  )
                 ) : (
                   "Unavailable"
                 )}

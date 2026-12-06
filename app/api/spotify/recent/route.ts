@@ -7,7 +7,7 @@ import {
 import { masterSnapshotDate } from "../../../../lib/discogs-master-index";
 import { musicBrainzSnapshotDate } from "../../../../lib/musicbrainz-index";
 import { UpstreamError } from "../../../../lib/discogs";
-import { sameOrigin, session } from "../../../../lib/session";
+import { sameOrigin, collectionAccess } from "../../../../lib/session";
 import { spotifyRecentPlays } from "../../../../lib/spotify";
 import {
   cacheSpotifyPicks,
@@ -31,9 +31,12 @@ export async function POST(request: Request) {
   if (!sameOrigin(request))
     return reply({ error: "Open Backspin to try again." }, 403);
 
-  const [discogs, spotify] = await Promise.all([session(), spotifySession()]);
+  const [discogs, spotify] = await Promise.all([
+    collectionAccess(),
+    spotifySession(),
+  ]);
   if (!discogs)
-    return reply({ error: "Connect Discogs in Settings first." }, 401);
+    return reply({ error: "Choose a Discogs collection first." }, 401);
   if (!spotify)
     return reply({ error: "Connect Spotify in Settings first." }, 401);
 
@@ -47,7 +50,8 @@ export async function POST(request: Request) {
     return reply({ error: "Choose a valid catalog lookup setting." }, 400);
 
   const fetchCatalogOnline = catalogOnline !== "0";
-  const collectionUsername = username ?? discogs.username;
+  const collectionUsername =
+    discogs.token && username ? username : discogs.username;
   const scope = {
     ...spotifyConnectionScope(discogs, spotify),
     collectionUsername,
@@ -59,7 +63,9 @@ export async function POST(request: Request) {
   function eligiblePicks(
     picks: Awaited<ReturnType<typeof spotifyRecommendations>>,
   ) {
-    const blocked = new Set(blockedAlbumKeys(database(), userId));
+    const blocked = new Set(
+      userId === undefined ? [] : blockedAlbumKeys(database(), userId),
+    );
     return {
       ...picks,
       onShelf: picks.onShelf.filter(({ key }) => !blocked.has(key)),
@@ -178,7 +184,7 @@ export async function POST(request: Request) {
     return measuredReply(eligiblePicks(picks));
   } catch (error) {
     if (
-      username &&
+      (username || !discogs.token) &&
       error instanceof UpstreamError &&
       (error.status === 403 || error.status === 404)
     )

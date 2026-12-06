@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import {
   cookieOptions,
   origin,
-  readDiscogsSession,
+  publicCollectionCookie,
+  readCollectionAccess,
   sameOrigin,
   unseal,
 } from "../../../../lib/session";
@@ -25,7 +26,10 @@ export async function POST(req: NextRequest) {
   } catch {
     return new NextResponse("Invalid request", { status: 400 });
   }
-  const discogs = readDiscogsSession(req.cookies.get("mdj_session")?.value);
+  const discogs = readCollectionAccess(
+    req.cookies.get("mdj_session")?.value,
+    req.cookies.get(publicCollectionCookie)?.value,
+  );
   const spotify = readSpotifySession(
     req.cookies.get(SPOTIFY_SESSION_COOKIE)?.value,
   );

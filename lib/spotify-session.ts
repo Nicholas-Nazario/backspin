@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { unseal, type Session } from "./session";
+import { unseal, type CollectionAccess } from "./session";
 
 export const SPOTIFY_SESSION_COOKIE = "backspin_spotify";
 export const SPOTIFY_HANDSHAKE_COOKIE = "backspin_spotify_handshake";
@@ -37,7 +37,7 @@ export async function spotifySession() {
 }
 
 export function spotifyConnectionScope(
-  discogs: Session,
+  discogs: CollectionAccess,
   spotify: z.infer<typeof spotifySessionSchema>,
 ) {
   return {
@@ -45,7 +45,7 @@ export function spotifyConnectionScope(
       .update(
         JSON.stringify([
           discogs.userId,
-          discogs.token.key,
+          discogs.token?.key ?? discogs.username,
           discogs.expires,
           spotify.accessToken,
           spotify.expires,

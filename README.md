@@ -5,7 +5,7 @@
 
 **Less time choosing, more time listening.**
 
-Backspin helps you decide what to play from the records you already own. Connect your Discogs collection, drop the needle, and get one album to put on next.
+Backspin helps you decide what to play from the records you already own. Connect your Discogs account or enter the username of a public Discogs collection, then drop the needle to pick an album. You can change the public username in Settings. Saving blocked albums requires a connected Discogs account.
 
 [Open Backspin](https://backspin.fly.dev) · [Development guide](docs/DEVELOPMENT.md) · [Visual identity](docs/VISUAL_IDENTITY.md)
 

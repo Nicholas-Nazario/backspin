@@ -35,13 +35,13 @@ class DiscogsCache<T> {
 
 const accountResponses = new DiscogsCache<unknown>();
 
-function accountPrefix(token: Token) {
-  return JSON.stringify(token.key) + ":";
+function accountPrefix(token: Token | undefined) {
+  return JSON.stringify(token?.key ?? null) + ":";
 }
 
 export function accountJson(
   path: string,
-  token: Token,
+  token: Token | undefined,
   { refresh = false, signal }: { refresh?: boolean; signal?: AbortSignal } = {},
 ) {
   signal?.throwIfAborted();
@@ -52,7 +52,7 @@ export function accountJson(
   );
 }
 
-export function clearAccountCache(token: Token, pathPrefix = "") {
+export function clearAccountCache(token: Token | undefined, pathPrefix = "") {
   accountResponses.clear(accountPrefix(token) + pathPrefix);
 }
 

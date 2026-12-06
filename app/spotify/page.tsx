@@ -1,6 +1,6 @@
 import { blockedAlbumKeys } from "../../lib/blocked-albums";
 import { database } from "../../lib/db";
-import { session } from "../../lib/session";
+import { collectionAccess } from "../../lib/session";
 import {
   spotifyConnectionScope,
   spotifySession,
@@ -17,7 +17,7 @@ export default async function SpotifyPage({
 }) {
   const [{ spotify }, discogs, listening] = await Promise.all([
     searchParams,
-    session(),
+    collectionAccess(),
     spotifySession(),
   ]);
   const scope =
@@ -28,7 +28,9 @@ export default async function SpotifyPage({
           ...scope,
           key: JSON.stringify([
             scope.key,
-            blockedAlbumKeys(database(), discogs.userId),
+            discogs.userId === undefined
+              ? []
+              : blockedAlbumKeys(database(), discogs.userId),
           ]),
         }
       : null;
