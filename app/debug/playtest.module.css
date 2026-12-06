@@ -1,0 +1,34 @@
+.study {
+  margin: 1.5rem auto;
+  max-width: 64rem;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.4rem, 2vw, 1.5rem);
+}
+.card {
+  padding: clamp(0.5rem, 2vw, 1.25rem);
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+}
+.card ol {
+  padding-inline-start: 1.5rem;
+}
+.card li {
+  min-height: 3.6rem;
+  overflow-wrap: anywhere;
+}
+.card small {
+  display: block;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  justify-content: center;
+  margin: 1rem 0;
+}
+.actions button {
+  min-height: 44px;
+}

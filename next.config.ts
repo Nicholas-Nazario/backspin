@@ -3,6 +3,7 @@ const config: NextConfig = {
   allowedDevOrigins: ["127.0.0.1"],
   output: "standalone",
   outputFileTracingExcludes: {
+    "/debug": ["./data/playtests/**"],
     "/api/**": [
       "./data/discogs-masters.sqlite",
       "./data/musicbrainz.sqlite",

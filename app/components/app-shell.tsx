@@ -1,3 +1,4 @@
+import { localPlaytestAvailable } from "../../lib/local-playtest";
 import styles from "../page.module.css";
 import {
   ArrowUpRightIcon,
@@ -20,11 +21,12 @@ export async function AppShell({
   spotifyResult,
 }: {
   children: React.ReactNode;
-  active: "discover" | "collection" | "spotify";
+  active: "discover" | "collection" | "spotify" | "debug";
   discogsResult?: string;
   tagline?: string;
   spotifyResult?: string;
 }) {
+  const debug = await localPlaytestAvailable();
   const s = await session();
   const spotify = await spotifySession();
   const configured = !!(
@@ -48,7 +50,7 @@ export async function AppShell({
         <nav
           className={styles.navigation}
           aria-label="Main navigation"
-          inert={!s}
+          inert={!s && !debug}
         >
           <Link
             className={interaction.navigation}
@@ -74,6 +76,15 @@ export async function AppShell({
             <PathIcon size={19} aria-hidden="true" />
             Explore
           </Link>
+          {debug && (
+            <Link
+              className={interaction.navigation}
+              href="/debug"
+              aria-current={active === "debug" ? "page" : undefined}
+            >
+              Debug
+            </Link>
+          )}
         </nav>
         <SettingsMenu
           discogsUsername={s?.username ?? null}
@@ -82,10 +93,10 @@ export async function AppShell({
           spotifyConfigured={!!spotifyConfiguration()}
           discogsResult={discogsResult}
           spotifyResult={spotifyResult}
-          returnTo={active === "discover" ? "/" : `/${active}`}
+          returnTo={active === "discover" || active === "debug" ? "/" : `/${active}`}
         />
       </header>
-      {s ? (
+      {s || (debug && active === "debug") ? (
         <>{children}</>
       ) : (
         <section className={styles["welcome"]}>

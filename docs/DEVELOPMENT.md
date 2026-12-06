@@ -157,3 +157,9 @@ Filter for `api.debug` in the dev server output for Discogs and Spotify requests
 The Fly image build counts normalized genre and style labels across both snapshots. Each label counts once per album. Explicit catalog links and unique title-and-artist matches merge duplicates between providers. Explore displays labels present on fewer than 0.1% of albums first, labels below 1% next, and the most common labels last. Labels within a tier keep their source order.
 
 For local snapshots, run `node --import tsx scripts/build-genre-prevalence.ts` after replacing either index. The command accepts the snapshot directory as its argument and writes `genre-prevalence.json` alongside the indexes. Explore uses source order when a matching prevalence file is unavailable.
+
+### Local playlist playtests
+
+The playlist generator uses playback history alone. Run `python3 scripts/playlist-playtest.py "/path/to/extended history"` to print the ten goal-based playlists as JSON. Tracks are ranked by distinct listening days, recency, and artist co-occurrence within listening sessions.
+
+The original saved-track and playlist-context comparisons are closed. On the local development server, open `/debug` to revisit completed results in the browser and origin used to vote. Keep the frozen manifests in `data/playtests/` so their IDs continue to match the stored votes.
