@@ -190,3 +190,17 @@
 .prompt form {
   margin-block: 0.75rem;
 }
+
+.publicCollectionStatus {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  min-height: 20px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.publicCollectionStatus span {
+  color: var(--color-muted);
+}

@@ -19,7 +19,7 @@ export async function listeningRecommendations(
   entries: Entry[],
   plays: RecentPlay[],
   years: YearContext,
-  token: Token,
+  token: Token | undefined,
   signal: AbortSignal,
   findAlbum?: typeof findDiscogsAlbum,
   catalogOptions?: CatalogLookupOptions,

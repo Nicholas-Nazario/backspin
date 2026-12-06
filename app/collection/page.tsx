@@ -11,7 +11,7 @@ export default async function CollectionPage() {
     : [];
   return (
     <AppShell active="collection">
-      <Collection blockedKeys={blockedKeys} />
+      <Collection blockedKeys={blockedKeys} canBlock={!!account} />
     </AppShell>
   );
 }

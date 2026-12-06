@@ -15,12 +15,13 @@ export default function PrivacyPage() {
       </p>
       <h2>Discogs</h2>
       <p>
-        Backspin reads your authorized collection and release details to browse
-        your records and make album picks. Collection responses use a six-hour,
-        account-scoped cache and are not saved to the application database.
-        Original release years come from a local catalog built from Discogs’
-        monthly masters data. Backspin may look up and cache years for masters
-        missing from that catalog.
+        Backspin reads your authorized collection or the public collection you
+        select to make album picks. Collection responses are cached for up to
+        six hours outside the application database. Responses fetched with your
+        Discogs account are scoped to that connection. Original release years
+        come from a local catalog built from Discogs’ monthly masters data.
+        Backspin may look up and cache years for masters missing from that
+        catalog.
       </p>
       <h2>Listening history</h2>
       <p>
@@ -39,10 +40,12 @@ export default function PrivacyPage() {
       <p>
         Each service has its own encrypted, HttpOnly session cookie. Cookies use
         HTTPS protection in production and are not accessible to application
-        JavaScript. Discogs sessions last up to eight hours. Spotify connections
-        last until the access token expires, usually about an hour, and never
-        longer than eight hours. Spotify refresh tokens are discarded. Browser
-        localStorage is not used for credentials.
+        JavaScript. Discogs sessions last up to eight hours. If you select a
+        public collection, an encrypted cookie remembers the username for up to
+        eight hours. Spotify connections last until the access token expires,
+        usually about an hour, and never longer than eight hours. Spotify
+        refresh tokens are discarded. Browser localStorage is not used for
+        credentials.
       </p>
       <p>
         The database contains original release years and expiring one-use

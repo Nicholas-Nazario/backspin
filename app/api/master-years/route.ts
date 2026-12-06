@@ -1,4 +1,4 @@
-import { session } from "../../../lib/session";
+import { collectionAccess } from "../../../lib/session";
 import { database } from "../../../lib/db";
 import { request } from "../../../lib/discogs";
 import {
@@ -11,10 +11,10 @@ import {
 } from "../../../lib/master-year-batch";
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 export async function GET(req: Request) {
-  const account = await session();
+  const account = await collectionAccess();
   if (!account)
     return Response.json(
-      { error: "Connect Discogs" },
+      { error: "Choose a Discogs collection." },
       { status: 401, headers },
     );
   const params = new URL(req.url).searchParams;

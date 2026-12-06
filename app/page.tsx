@@ -6,14 +6,23 @@ import { taglines } from "./recommendation/taglines";
 import { AppShell } from "./components/app-shell";
 import Recommendation from "./recommendation/recommendation";
 export const dynamic = "force-dynamic";
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<{ publicCollection?: string }>;
+}) {
+  const { publicCollection } = await searchParams;
   const tagline = taglines[randomInt(taglines.length)];
   const account = await session();
   const blockedKeys = account
     ? blockedAlbumKeys(database(), account.userId)
     : [];
   return (
-    <AppShell active="discover" tagline={tagline}>
+    <AppShell
+      active="discover"
+      tagline={tagline}
+      publicCollectionResult={publicCollection}
+    >
       <Recommendation tagline={tagline} blockedKeys={blockedKeys} />
     </AppShell>
   );

@@ -92,10 +92,6 @@
   margin: 22px auto;
   line-height: 1.6;
 }
-.small {
-  font-size: 13px;
-  line-height: 1.6;
-}
 .notice {
   background: var(--color-yellow-soft);
   padding: 18px;
@@ -189,4 +185,38 @@
   .navigation svg {
     display: none;
   }
+}
+
+.welcomeActions {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  width: min(100%, 360px);
+  margin: 24px auto 0;
+}
+
+.publicCollectionOption {
+  width: 100%;
+  text-align: left;
+}
+
+.welcomeHint {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 13px;
+}
+
+.welcomeDivider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  font-size: 13px;
+}
+
+.welcomeDivider::before,
+.welcomeDivider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--color-border);
 }

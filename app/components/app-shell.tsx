@@ -1,4 +1,7 @@
-import { CollectionSourceProvider } from "../collection/collection-source";
+import {
+  CollectionSourceProvider,
+  PublicCollectionSource,
+} from "../collection/collection-source";
 import { CatalogPreferenceProvider } from "../explore/catalog-preference";
 import styles from "../page.module.css";
 import {
@@ -8,20 +11,23 @@ import {
   AlienIcon,
   VinylRecordIcon,
 } from "@phosphor-icons/react/ssr";
-import { session } from "../../lib/session";
+import { collectionAccess } from "../../lib/session";
+import { PublicCollectionForm } from "./public-collection-form";
 import Link from "next/link";
 import { BrandMark } from "./brand-mark";
 import interaction from "./interaction.module.css";
 export async function AppShell({
   children,
   active,
+  publicCollectionResult,
   tagline = "Less time choosing, more time listening.",
 }: {
   children: React.ReactNode;
   active: "discover" | "collection" | "explore" | "settings";
+  publicCollectionResult?: string;
   tagline?: string;
 }) {
-  const s = await session();
+  const s = await collectionAccess();
 
   const configured = !!(
     process.env.DISCOGS_CONSUMER_KEY &&
@@ -79,7 +85,11 @@ export async function AppShell({
           <GearSixIcon size={20} />
         </Link>
       </header>
-      {s || active === "settings" ? (
+      {s?.purpose === "public-collection" ? (
+        <PublicCollectionSource key={s.username} username={s.username}>
+          <CatalogPreferenceProvider>{children}</CatalogPreferenceProvider>
+        </PublicCollectionSource>
+      ) : s || active === "settings" ? (
         <CollectionSourceProvider key={s?.userId} account={s?.userId}>
           <CatalogPreferenceProvider account={s?.userId}>
             {children}
@@ -91,34 +101,35 @@ export async function AppShell({
             ●
           </div>
           <h2>{tagline}</h2>
-          <p>
-            One album from your own collection, picked for right now. Connect
-            Discogs to drop the needle.
-          </p>
           {configured ? (
-            <form action="/api/auth/connect" method="post">
-              <button className={interaction.filled}>
-                Connect Discogs{" "}
-                <ArrowUpRightIcon size={18} aria-hidden="true" />
-              </button>
-            </form>
+            <div className={styles.welcomeActions}>
+              <form action="/api/auth/connect" method="post">
+                <span className={styles.welcomeHint}>
+                  Use your own collection
+                </span>
+                <button className={interaction.filled}>
+                  Connect Discogs{" "}
+                  <ArrowUpRightIcon size={18} aria-hidden="true" />
+                </button>
+              </form>
+              <div className={styles.welcomeDivider}>or</div>
+              <div className={styles.publicCollectionOption}>
+                <PublicCollectionForm result={publicCollectionResult} />
+              </div>
+            </div>
           ) : (
             <p className={styles["notice"]}>
               Connection setup is pending. Follow the local setup instructions
               in README.md.
             </p>
           )}
-          <p className={styles["small"]}>
-            No user access tokens are saved in our database. Connection lasts up
-            to eight hours.
-          </p>
         </section>
       )}
       <footer className={styles.footer}>
         {s && active !== "collection" && (
           <p>
             <a
-              href="https://www.discogs.com/mycollection"
+              href={`https://www.discogs.com/user/${encodeURIComponent(s.username)}/collection`}
               target="_blank"
               rel="noopener noreferrer"
             >

@@ -22,13 +22,16 @@ export function collectionPath(username: string, page: number) {
   return collectionPagePrefix(username) + page;
 }
 
-export function clearCollectionPages(username: string, token: Token) {
+export function clearCollectionPages(
+  username: string,
+  token: Token | undefined,
+) {
   clearAccountCache(token, collectionPagePrefix(username));
 }
 
 export async function discogsCollection(
   username: string,
-  token: Token,
+  token: Token | undefined,
   signal: AbortSignal,
 ) {
   const entries = new Map<number, Entry>();

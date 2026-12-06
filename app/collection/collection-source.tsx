@@ -60,6 +60,22 @@ export function CollectionSourceProvider({
   );
 }
 
+export function PublicCollectionSource({
+  children,
+  username,
+}: {
+  children: ReactNode;
+  username: string;
+}) {
+  return (
+    <CollectionSourceContext.Provider
+      value={{ username, revision: 0, setUsername: () => {} }}
+    >
+      {children}
+    </CollectionSourceContext.Provider>
+  );
+}
+
 export function useCollectionSource() {
   return useContext(CollectionSourceContext);
 }
