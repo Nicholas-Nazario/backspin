@@ -158,6 +158,9 @@ try {
   await page.getByText("A Producer", { exact: true }).waitFor();
   await page.keyboard.press("Escape");
   assert.equal(await page.getByRole("dialog").isVisible(), false);
+  await expect(
+    page.getByRole("button", { name: "View First Album", exact: true }),
+  ).toBeFocused();
   const beforeReload = masterCalls;
   await page.reload();
   await page.getByTestId("filter-panel").locator("summary").click();

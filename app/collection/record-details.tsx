@@ -3,7 +3,7 @@ import { XIcon } from "@phosphor-icons/react";
 import { Entry, originalYear } from "../../lib/collection";
 import styles from "./collection.module.css";
 import { api } from "./api";
-import { Feedback } from "../components/feedback";
+import { Feedback, LoadingIndicator } from "../components/feedback";
 import { Cover } from "./record-card";
 type Detail = {
   id: number;
@@ -66,12 +66,7 @@ export function RecordDetails({
     <dialog
       className={styles.dialog}
       ref={dialog}
-      onCancel={() => {
-        onClose();
-      }}
-      onClose={() => {
-        onClose();
-      }}
+      onClose={onClose}
       aria-labelledby="record-title"
     >
       {active && (
@@ -79,9 +74,7 @@ export function RecordDetails({
           <button
             autoFocus
             className={styles["close"]}
-            onClick={() => {
-              onClose();
-            }}
+            onClick={() => dialog.current?.close()}
             aria-label="Close record details"
           >
             <XIcon size={20} aria-hidden="true" />
@@ -158,12 +151,18 @@ export function RecordDetails({
                 aria-label="People behind the record"
               >
                 <h3>People behind the record</h3>
-                <div role="status" className={styles.creditStatus}>
-                  {!detail && !detailError
-                    ? "Loading credits…"
-                    : detail
-                      ? "Credits loaded."
-                      : ""}
+                <div
+                  role="status"
+                  className={styles.creditStatus}
+                  data-loaded={!!detail}
+                >
+                  {!detail && !detailError ? (
+                    <LoadingIndicator>Loading credits…</LoadingIndicator>
+                  ) : detail ? (
+                    "Credits loaded."
+                  ) : (
+                    ""
+                  )}
                 </div>
                 {!detail && !detailError && (
                   <div className={styles.creditSkeleton} aria-hidden="true">

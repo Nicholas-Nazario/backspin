@@ -3,6 +3,7 @@ import { apiFetch } from "../../lib/api-debug";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { ProhibitIcon } from "@phosphor-icons/react";
+import { Feedback } from "../components/feedback";
 import styles from "./collection.module.css";
 
 export function BlockAlbumButton({
@@ -50,7 +51,11 @@ export function BlockAlbumButton({
           <ProhibitIcon size={16} weight="bold" aria-hidden="true" />
         </span>
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <Feedback inline tone="error">
+          {error}
+        </Feedback>
+      )}
     </div>
   );
 }

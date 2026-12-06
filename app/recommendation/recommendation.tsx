@@ -14,8 +14,11 @@ import {
 import { useCollection } from "../collection/use-collection";
 import { useMasterYears } from "../collection/use-master-years";
 import { Cover } from "../collection/record-card";
-import { CollectionFeedback, Feedback } from "../components/feedback";
-import { ShuffleDeck } from "../components/shuffle-deck";
+import {
+  CollectionFeedback,
+  Feedback,
+  LoadingIndicator,
+} from "../components/feedback";
 import { useCollectionSource } from "../collection/collection-source";
 import { NarrowSheet } from "./narrow-sheet";
 import { VinylButton } from "./vinyl-button";
@@ -108,10 +111,7 @@ function RecommendationPicker({
             </div>
             {shuffling && (
               <div className={styles.shuffleArtwork} role="status">
-                <ShuffleDeck size="artwork" />
-                <span className={styles.shuffleMessage}>
-                  You’re gonna like this one
-                </span>
+                <LoadingIndicator>Choosing another record…</LoadingIndicator>
               </div>
             )}
           </div>
@@ -151,11 +151,11 @@ function RecommendationPicker({
         </Feedback>
       )}
       {enabled && collection.entries.length > 0 && !eligible.length && (
-        <p role="status">
+        <Feedback>
           {username
             ? "Your blocked albums cover every record in this collection."
             : "All your albums are blocked. Use the recommendation button on an album in Collection to allow it again."}
-        </p>
+        </Feedback>
       )}
       {enabled && eligible.length > 0 && !pool.length && (
         <Feedback>

@@ -4,15 +4,15 @@
 }
 .page h1,
 .page h2 {
-  font-family: "Backspin Display", sans-serif;
+  font-family: var(--heading-face);
   font-weight: 550;
   line-height: 1.2;
 }
 .page h1 {
-  font-size: clamp(32px, 6vw, 44px);
+  font-size: var(--type-page);
   margin: 32px 0 24px;
 }
 .page h2 {
-  font-size: 24px;
+  font-size: var(--type-section);
   margin-top: 32px;
 }

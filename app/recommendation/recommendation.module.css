@@ -16,7 +16,7 @@
 }
 .intro h2 {
   font-family: "Backspin Display", sans-serif;
-  font-size: clamp(1.9rem, 7vw, 3.375rem);
+  font-size: var(--type-page);
   font-weight: 550;
   letter-spacing: -0.035em;
   line-height: 1.08;
@@ -55,12 +55,12 @@
   min-height: 58px;
   width: min(100%, 340px);
   padding: 14px 24px;
-  font-size: 18px;
+  font-size: var(--type-body);
   font-weight: 700;
 }
 .actions > .quiet,
 .again {
-  font-size: 18px;
+  font-size: var(--type-body);
 }
 .quiet,
 .again {
@@ -85,13 +85,13 @@
   display: none;
 }
 .chips > button {
-  font-size: 13px;
+  font-size: var(--type-support);
   padding: 10px 14px;
   min-height: 44px;
 }
 .hint {
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   line-height: 1.6;
   margin: 0;
 }
@@ -125,20 +125,12 @@
   place-items: center;
   padding: 8px;
 }
-.shuffleMessage {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
 .again:disabled {
   opacity: 1;
   cursor: progress;
 }
 .identity h3 {
-  font-family: "Backspin Display", sans-serif;
+  font-family: inherit;
   font-size: clamp(1.6rem, 6vw, 2rem);
   font-weight: 550;
   line-height: 1.15;
@@ -146,51 +138,22 @@
   overflow-wrap: anywhere;
 }
 .identity > p:first-child {
-  font-size: 16px;
+  font-size: var(--type-body);
   margin: 0;
   color: var(--color-muted);
   overflow-wrap: anywhere;
 }
 .metadata {
   color: var(--color-muted);
-  font-size: 13px;
+  font-size: var(--type-support);
 }
 .reason {
   margin: 20px 0 24px;
   line-height: 1.65;
-  font-size: 15px;
+  font-size: var(--type-body);
 }
-.identity[data-loading="true"] > p,
-.identity[data-loading="true"] > h3 {
-  position: relative;
-  color: transparent;
-}
-.identity[data-loading="true"] > *::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 80%;
-  height: 0.65em;
-  border-radius: 8px;
-  background: linear-gradient(100deg, #e6ddc6 20%, #f7efdb 50%, #e6ddc6 80%);
-  background-size: 200% 100%;
-  animation: text-shimmer 1.6s ease-in-out infinite;
-}
-.identity[data-loading="true"] > p:first-child::after {
-  width: 50%;
-}
-.identity[data-loading="true"] > .metadata::after {
-  width: 30%;
-}
-@keyframes text-shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
+.identity[data-loading="true"] {
+  visibility: hidden;
 }
 .sheet {
   min-width: 0;
@@ -206,8 +169,7 @@
   text-align: left;
 }
 .sheet::backdrop {
-  background: #302b2460;
-  backdrop-filter: blur(4px);
+  background: var(--overlay-scrim);
 }
 .sheet[open] {
   animation: sheet-in 220ms ease-out;
@@ -219,14 +181,12 @@
   gap: 12px;
 }
 .sheetHeading h2 {
-  font:
-    500 30px "Backspin Display",
-    sans-serif;
+  font: 550 var(--type-section) / 1.25 var(--heading-face);
   margin: 0;
 }
 .sheet > p {
   color: var(--color-muted);
-  font-size: 14px;
+  font-size: var(--type-support);
   line-height: 1.6;
 }
 .field {
@@ -242,7 +202,7 @@
 .moods small {
   display: block;
   color: var(--color-muted);
-  font-size: 12px;
+  font-size: var(--type-support);
   font-weight: 400;
   margin-top: 3px;
 }
@@ -264,14 +224,14 @@
   border: 1px solid var(--color-border);
   min-height: 44px;
   padding: 10px 14px;
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 .moods button[aria-pressed="true"] {
   border-color: var(--color-accent-ink);
   box-shadow: inset 0 0 0 1px var(--color-accent-ink);
 }
 .moods p {
-  font-size: 12px;
+  font-size: var(--type-support);
   line-height: 1.6;
   color: var(--color-muted);
 }
@@ -321,14 +281,17 @@
 }
 @media (max-width: 360px) {
   .experience {
-    padding-top: 20px;
+    padding-top: 8px;
+  }
+  .intro h2 {
+    margin-block: 8px;
+  }
+  .actions > .stage {
+    margin-block: 4px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .identity[data-loading="true"] > *::after {
-    animation: none;
-  }
   .result,
   .sheet[open] {
     animation: none;

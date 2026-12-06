@@ -3,6 +3,8 @@ import { collectionAccess } from "../../lib/session";
 import { listeningSource } from "../../lib/listening-source";
 import { AppShell } from "../components/app-shell";
 import { ExplorePicks } from "./explore-picks";
+import styles from "./explore-picks.module.css";
+
 export const metadata = { title: "Explore · Backspin" };
 export default async function ExplorePage() {
   const access = await collectionAccess();
@@ -14,13 +16,15 @@ export default async function ExplorePage() {
           key={JSON.stringify([access.userId, access.username, username])}
         />
       ) : (
-        <section>
+        <section className={styles.setup}>
           <h2>Explore</h2>
           <p>
             Enter a public ListenBrainz username to find records in this
             collection based on recent listening.
           </p>
-          <Link href="/?settings=listenbrainz">Connect ListenBrainz</Link>
+          <Link className={styles.connect} href="/?settings=listenbrainz">
+            Connect ListenBrainz
+          </Link>
         </section>
       )}
     </AppShell>

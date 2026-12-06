@@ -1,8 +1,14 @@
-export function ArtworkCredits() {
+export function ArtworkCredits({
+  standalone = false,
+}: {
+  standalone?: boolean;
+}) {
+  const Title = standalone ? "h1" : "h2";
+  const Heading = standalone ? "h2" : "h3";
   return (
     <>
-      <h2>Artwork credits</h2>
-      <h3>The listening nook</h3>
+      <Title>Artwork credits</Title>
+      <Heading>The listening nook</Heading>
       <p>
         AI-generated SVG illustration created with Codex for Backspin. The
         window, turntable, record cabinet, plants and coffee were developed for
@@ -16,7 +22,7 @@ export function ArtworkCredits() {
         presentation separates the album jacket and text from the illustration
         and simplifies the scene on small screens.
       </p>
-      <h3>Typography</h3>
+      <Heading>Typography</Heading>
       <p>
         <a href="https://github.com/google/fonts/tree/main/ofl/fredoka">
           Fredoka
@@ -33,7 +39,7 @@ export function ArtworkCredits() {
         Vanyashin; copyright The Nunito Sans Project Authors. Self-hosted,
         unmodified. <a href="/fonts/nunito-sans-OFL.txt">SIL OFL 1.1</a>.
       </p>
-      <h3>Icons and album artwork</h3>
+      <Heading>Icons and album artwork</Heading>
       <p>
         <a href="https://github.com/phosphor-icons/react">Phosphor Icons</a>,
         copyright Phosphor Icons, MIT License. Album images and catalog data are

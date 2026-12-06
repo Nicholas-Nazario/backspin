@@ -1,5 +1,4 @@
 import {
-  SpinnerGapIcon,
   CheckCircleIcon,
   WarningCircleIcon,
   CalendarBlankIcon,
@@ -33,15 +32,7 @@ export function YearStatus({
       {resolving ? (
         <div className={styles["year-progress"]}>
           <div className={styles["year-progress-heading"]}>
-            <SpinnerGapIcon
-              className={styles["loading-spin"]}
-              size={20}
-              aria-hidden="true"
-            />
             <span>Finding original years</span>
-            <strong>
-              {yearProgress} / {yearTotal}
-            </strong>
             <button className={styles["text-button"]} onClick={lookup.stop}>
               Stop
             </button>
