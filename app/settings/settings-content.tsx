@@ -1,5 +1,4 @@
-import { database } from "../../lib/db";
-import { listeningUsername } from "../../lib/listening-account";
+import { listeningSource } from "../../lib/listening-source";
 import type { CollectionAccess } from "../../lib/session";
 import { spotifyConfiguration } from "../../lib/spotify";
 import { spotifySession } from "../../lib/spotify-session";
@@ -23,17 +22,18 @@ export async function SettingsContent({
   discogsConfigured: boolean;
   results?: SettingsResults;
 }) {
-  const spotify = await spotifySession();
   const account = access?.purpose === "session" ? access : null;
+  const [spotify, listener] = await Promise.all([
+    spotifySession(),
+    listeningSource(account?.userId),
+  ]);
   return (
     <>
       <CatalogPreference />
       <Connections
         discogsUsername={account?.username}
         discogsConfigured={discogsConfigured}
-        listener={
-          account ? listeningUsername(database(), account.userId) : undefined
-        }
+        listener={listener}
         spotifyDisplayName={spotify?.displayName}
         spotifyConfigured={!!spotifyConfiguration()}
         discogsResult={results?.discogs}

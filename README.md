@@ -32,7 +32,7 @@ The **Collection** tab offers:
 
 Collection responses are cached for up to six hours. **Refresh collection** fetches your latest shelf from Discogs. Background refresh keeps the current view in place while the replacement loads; new picks pause until it finishes. Failed refreshes offer a retry. Backspin checks the local Discogs and MusicBrainz snapshots for original years, in that order. Albums absent from both snapshots can use an online Discogs lookup and cache the result.
 
-The cog opens Settings. In **Connected Accounts**, connect Discogs and enter your ListenBrainz username. Open **Explore** and choose **Find my picks** to find records in your collection based on your recent public listens. The source album covers come from Cover Art Archive when a MusicBrainz match is available. Owned records retain their Discogs pressing artwork.
+The cog opens Settings. Use a connected Discogs account or select a public Discogs collection, then enter a public ListenBrainz username under **Listening History**. Both usernames can belong to someone else. Open **Explore** and choose **Find my picks** to find records in the selected collection based on that listening history. The source album covers come from Cover Art Archive when a MusicBrainz match is available. Owned records retain their Discogs pressing artwork.
 
 ## Optional Spotify connection
 

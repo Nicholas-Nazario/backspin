@@ -25,11 +25,13 @@ export default function PrivacyPage() {
       </p>
       <h2>Listening history</h2>
       <p>
-        Backspin stores your ListenBrainz username with your Discogs account
-        until you remove it in Connected Accounts. Explore requests recent
-        public listens to match albums to your shelf. Listening history and
-        picks stay in request and page memory. Online catalog searches may send
-        album titles and artist names to Discogs.
+        If you connect Discogs, Backspin stores the ListenBrainz username you
+        select with your Discogs account until you remove it in Settings. For
+        guests, an encrypted browser cookie remembers the selected ListenBrainz
+        username for up to eight hours. Explore requests recent public listens
+        to match albums to the selected collection. Listening history and picks
+        stay in request and page memory. Online catalog searches may send album
+        titles and artist names to Discogs.
       </p>
       <h2>Spotify</h2>
       <p>

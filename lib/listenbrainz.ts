@@ -38,6 +38,60 @@ export class ListeningError extends Error {
   }
 }
 
+async function requestListens(
+  username: string,
+  count: number,
+  signal: AbortSignal,
+  fetcher: typeof fetch,
+  cursor?: number,
+) {
+  const url = new URL(
+    "https://api.listenbrainz.org/1/user/" +
+      encodeURIComponent(username) +
+      "/listens",
+  );
+  url.searchParams.set("count", String(count));
+  if (cursor) url.searchParams.set("max_ts", String(cursor));
+  const response = await fetcher(url, {
+    signal,
+    cache: "no-store",
+    headers: {
+      "User-Agent":
+        "Backspin/1.0 (https://github.com/Nicholas-Nazario/backspin)",
+    },
+  });
+  if (response.status === 404)
+    throw new ListeningError(
+      "ListenBrainz couldn’t find that username. Check Connected Accounts.",
+      404,
+    );
+  if (response.status === 429)
+    throw new ListeningError(
+      "ListenBrainz is limiting requests. Try again later.",
+      429,
+      response.headers.get("retry-after") ??
+        response.headers.get("x-ratelimit-reset-in") ??
+        undefined,
+    );
+  if (!response.ok)
+    throw new ListeningError(
+      "ListenBrainz is unavailable. Try again later.",
+      502,
+    );
+  return {
+    ...pageSchema.parse(await response.json()),
+    limitReached: response.headers.get("x-ratelimit-remaining") === "0",
+  };
+}
+
+export async function checkListeningUsername(
+  username: string,
+  signal: AbortSignal,
+) {
+  const budget = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
+  await requestListens(username, 1, budget, fetch);
+}
+
 export async function recentListens(
   username: string,
   signal: AbortSignal,
@@ -50,40 +104,13 @@ export async function recentListens(
   let cursor: number | undefined;
   const budget = AbortSignal.any([signal, AbortSignal.timeout(15000)]);
   for (let page = 0; page < 3; page++) {
-    const url = new URL(
-      "https://api.listenbrainz.org/1/user/" +
-        encodeURIComponent(username) +
-        "/listens",
+    const { payload, limitReached } = await requestListens(
+      username,
+      50,
+      budget,
+      fetcher,
+      cursor,
     );
-    url.searchParams.set("count", "50");
-    if (cursor) url.searchParams.set("max_ts", String(cursor));
-    const response = await fetcher(url, {
-      signal: budget,
-      cache: "no-store",
-      headers: {
-        "User-Agent":
-          "Backspin/1.0 (https://github.com/Nicholas-Nazario/backspin)",
-      },
-    });
-    if (response.status === 404)
-      throw new ListeningError(
-        "ListenBrainz couldn’t find that username. Check Connected Accounts.",
-        404,
-      );
-    if (response.status === 429)
-      throw new ListeningError(
-        "ListenBrainz is limiting requests. Try again later.",
-        429,
-        response.headers.get("retry-after") ??
-          response.headers.get("x-ratelimit-reset-in") ??
-          undefined,
-      );
-    if (!response.ok)
-      throw new ListeningError(
-        "ListenBrainz is unavailable. Try again later.",
-        502,
-      );
-    const { payload } = pageSchema.parse(await response.json());
     let oldest = Infinity;
     for (const raw of payload.listens) {
       const timestamp = z
@@ -141,7 +168,7 @@ export async function recentListens(
       oldest <= cutoff ||
       !Number.isFinite(oldest) ||
       (cursor && oldest >= cursor) ||
-      response.headers.get("x-ratelimit-remaining") === "0"
+      limitReached
     )
       break;
     cursor = oldest;

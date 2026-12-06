@@ -29,6 +29,14 @@ function connectionTone(result: string | undefined) {
   return "info";
 }
 
+const listeningResults: Record<string, string> = {
+  invalid: "Enter a valid ListenBrainz username.",
+  missing: "ListenBrainz couldn’t find that username.",
+  unavailable: "ListenBrainz is unavailable. Try again shortly.",
+  connected: "Listening account saved.",
+  disconnected: "Listening account removed.",
+};
+
 export function Connections({
   discogsUsername,
   discogsConfigured,
@@ -52,6 +60,10 @@ export function Connections({
 }) {
   const discogsNotice = connectionNotice("Discogs", discogsResult);
   const spotifyNotice = connectionNotice("Spotify", spotifyResult);
+  const listeningNotice =
+    listeningResult && Object.hasOwn(listeningResults, listeningResult)
+      ? listeningResults[listeningResult]
+      : undefined;
   const dialog = useRef<HTMLDialogElement>(null);
   return (
     <div className={styles.accounts}>
@@ -118,59 +130,54 @@ export function Connections({
         >
           <h5 id="listenbrainz-connection">ListenBrainz</h5>
           <p>
-            Connect your public listening history to find records on your shelf.
-            ListenBrainz publishes submitted listens as public CC0 data. Imports
-            can take several minutes or longer.
+            Enter any public ListenBrainz username to find records in your
+            selected collection based on recent listening. New imports can take
+            several minutes or longer to appear.
           </p>
           <a href="https://listenbrainz.org/add-data/">
             Set up listening history at ListenBrainz
           </a>
-          {discogsUsername ? (
-            <>
-              <form
-                className={styles.sourceForm}
-                action="/api/listening/account"
-                method="post"
+          <form
+            className={styles.sourceForm}
+            action="/api/listening/account"
+            method="post"
+          >
+            <label htmlFor="listener">ListenBrainz username</label>
+            <input
+              id="listener"
+              name="username"
+              defaultValue={listener}
+              required
+              maxLength={64}
+              autoCapitalize="none"
+              spellCheck={false}
+            />
+            <button className={styles.primary}>
+              {listener ? "Update username" : "Connect ListenBrainz"}
+            </button>
+          </form>
+          {listener && (
+            <form action="/api/listening/account" method="post">
+              <button
+                className={styles.secondary}
+                name="action"
+                value="disconnect"
               >
-                <label htmlFor="listener">ListenBrainz username</label>
-                <input
-                  id="listener"
-                  name="username"
-                  defaultValue={listener}
-                  required
-                  maxLength={64}
-                  autoCapitalize="none"
-                  spellCheck={false}
-                />
-                <button className={styles.primary}>
-                  {listener ? "Update username" : "Connect ListenBrainz"}
-                </button>
-              </form>
-              {listener && (
-                <form action="/api/listening/account" method="post">
-                  <button
-                    className={styles.secondary}
-                    name="action"
-                    value="disconnect"
-                  >
-                    Disconnect ListenBrainz
-                  </button>
-                </form>
-              )}
-            </>
-          ) : (
-            <p>Connect Discogs to save a listening account.</p>
+                Disconnect ListenBrainz
+              </button>
+            </form>
           )}
-          {listeningResult && (
+          {listeningNotice && (
             <div className={styles.listeningFeedback} data-settings-feedback>
               <Feedback
-                tone={listeningResult === "invalid" ? "error" : "success"}
+                tone={
+                  listeningResult === "connected" ||
+                  listeningResult === "disconnected"
+                    ? "success"
+                    : "error"
+                }
               >
-                {listeningResult === "invalid"
-                  ? "Enter a valid ListenBrainz username."
-                  : listeningResult === "connected"
-                    ? "Listening account saved."
-                    : "Listening account removed."}
+                {listeningNotice}
               </Feedback>
             </div>
           )}
