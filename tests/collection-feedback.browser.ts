@@ -16,7 +16,7 @@ async function headerBounds(page: Page) {
     page.locator("main > header").boundingBox(),
     brand.boundingBox(),
     brand.locator("img").boundingBox(),
-    page.getByLabel("Settings", { exact: true }).boundingBox(),
+    page.getByRole("button", { name: "Settings", exact: true }).boundingBox(),
   ]);
 }
 

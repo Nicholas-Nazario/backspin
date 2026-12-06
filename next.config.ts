@@ -13,6 +13,20 @@ const config: NextConfig = {
     incomingRequests: { ignore: [/\/api\/(?:auth|spotify)\/callback/] },
   },
   serverExternalPackages: ["better-sqlite3"],
+  async redirects() {
+    return [
+      {
+        source: "/settings",
+        destination: "/?settings=preferences",
+        permanent: false,
+      },
+      {
+        source: "/settings/accounts",
+        destination: "/?settings=accounts",
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     return [
       {

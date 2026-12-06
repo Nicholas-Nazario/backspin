@@ -19,9 +19,7 @@ export default async function ExplorePage() {
             Connect ListenBrainz to find records on your shelf from recent
             listening. Spotify’s data-use restrictions limit personalized picks.
           </p>
-          <Link href="/settings/accounts#listenbrainz">
-            Connect ListenBrainz
-          </Link>
+          <Link href="/?settings=listenbrainz">Connect ListenBrainz</Link>
         </section>
       )}
     </AppShell>

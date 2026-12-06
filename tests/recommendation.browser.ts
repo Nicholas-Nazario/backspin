@@ -413,12 +413,13 @@ try {
   const source = page.getByRole("textbox", {
     name: "Public Discogs username",
   });
-  const settings = page.getByLabel("Settings", { exact: true });
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
+  const closeSettings = page.getByRole("button", { name: "Close Settings" });
   await expect(source).toBeHidden();
   await settings.click();
   await source.fill("tosker");
   await page.getByRole("button", { name: "Load collection" }).click();
-  await page.getByRole("link", { name: "Surprise Me", exact: true }).click();
+  await closeSettings.click();
   await expect(result).toHaveCount(0);
   await expect(drop).toBeEnabled();
   await drop.click();
@@ -458,16 +459,15 @@ try {
     .click();
   await expect(source).toBeVisible();
   await expect(source).toHaveValue("");
-  await collectionTab.click();
+  await closeSettings.click();
   await expect(grid).toContainText("Album 1");
   await expect(grid).not.toContainText("Public collection album");
-  await settings.click();
   await discoverTab.click();
   await expect(drop).toBeEnabled();
   await settings.click();
   await source.fill("private-fixture");
   await source.press("Enter");
-  await discoverTab.click();
+  await closeSettings.click();
   await expect(
     page
       .getByRole("alert")
@@ -481,7 +481,7 @@ try {
     })
     .click();
   await expect(source).toBeVisible();
-  await discoverTab.click();
+  await closeSettings.click();
   await expect(drop).toBeEnabled();
   await drop.click();
   await expect(result.getByRole("heading")).toHaveText(/^Album [123]$/);

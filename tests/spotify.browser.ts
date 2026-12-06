@@ -23,7 +23,7 @@ try {
       },
     }),
   );
-  const settings = page.getByLabel("Settings", { exact: true });
+  const settings = page.getByRole("button", { name: "Settings", exact: true });
   const discogs = page.getByRole("region", { name: "Discogs", exact: true });
   const spotify = page.getByRole("region", { name: "Spotify", exact: true });
   const connectionsTab = page.getByRole("link", {
@@ -35,7 +35,10 @@ try {
     page.getByRole("link", { name: "Connect ListenBrainz" }),
   ).toBeVisible();
   await settings.click();
-  await page.getByRole("link", { name: "Connected Accounts" }).click();
+  const panel = page.getByRole("dialog", { name: "Settings" });
+  const closeSettings = panel.getByRole("button", { name: "Close Settings" });
+  await expect(panel.getByRole("region", { name: "Collection" }).getByRole("region", { name: "Discogs" })).toBeVisible();
+  await expect(panel.getByRole("region", { name: "Listening History" }).getByRole("region", { name: "Spotify" })).toBeVisible();
   await expect(
     discogs.getByText("Fixture Listener", { exact: true }),
   ).toBeVisible();
@@ -44,7 +47,7 @@ try {
   });
   if (await connectSpotify.isEnabled()) {
     await connectSpotify.click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Connect Spotify" })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(connectSpotify).toBeFocused();
   }
@@ -72,8 +75,7 @@ try {
   await page.getByLabel("ListenBrainz username").fill("backspin-fixture");
   await page.getByRole("button", { name: "Connect ListenBrainz" }).click();
   await expect(page.getByText("Listening account saved.")).toBeVisible();
-  await expect(connectSpotify).toHaveCount(0);
-  await connectionsTab.click();
+  await expect(connectSpotify).toBeVisible();
   const releases = [
     "Recent A",
     "Recent B",
@@ -134,7 +136,7 @@ try {
     assert.equal(params.get("username"), pickRequests === 3 ? "tosker" : null);
     const online = params.get("catalogOnline");
     assert.equal(online, pickRequests === 5 ? "0" : "1");
-    if (pickRequests === 5) assert.equal(params.get("refresh"), null);
+    if (pickRequests === 5) assert.equal(params.get("refresh"), "1");
     if (pickRequests === 6) assert.equal(params.get("refresh"), null);
     if (pickRequests === 1) await initialPicks;
     const results = await listeningRecommendations(
@@ -185,7 +187,7 @@ try {
       json: { ...results, newestListen: "2026-11-22T16:00:00Z" },
     });
   });
-  await page.reload();
+  await page.goto(baseURL + "/explore");
   const exploreHelp = page.getByRole("button", {
     name: "How Explore picks work",
   });
@@ -381,7 +383,7 @@ try {
     .getByRole("textbox", { name: "Public Discogs username" })
     .fill("tosker");
   await page.getByRole("button", { name: "Load collection" }).click();
-  await connectionsTab.click();
+  await closeSettings.click();
   await expect(recommended).toBeHidden();
   await expect(tuner).toBeEnabled();
   await tuner.click();
@@ -395,7 +397,7 @@ try {
   await expect(
     page.getByRole("heading", { name: "Recommended from tosker’s collection" }),
   ).toBeHidden();
-  await connectionsTab.click();
+  await closeSettings.click();
   await expect(tuner).toBeEnabled();
   await tuner.click();
   await expect(recommended).toBeVisible();
@@ -414,8 +416,8 @@ try {
   await catalogPreference.focus();
   await catalogPreference.press("Space");
   await expect(catalogPreference).not.toBeChecked();
-  await connectionsTab.click();
-  await tuner.click();
+  await closeSettings.click();
+  await refreshPicks.click();
   await expect(shelf.getByRole("article")).toHaveCount(2);
   await expect(
     recommended.getByText("Unowned Album", { exact: true }),
@@ -450,16 +452,15 @@ try {
   await catalogPreference.press("Space");
   await expect(catalogPreference).not.toBeChecked();
   await page.reload();
+  await settings.click();
   await expect(catalogPreference).toBeVisible();
   await expect(catalogPreference).not.toBeChecked();
 
-  await page.getByRole("link", { name: "Connected Accounts" }).click();
   await page.getByRole("button", { name: "Disconnect ListenBrainz" }).click();
   await expect(page.getByText("Listening account removed.")).toBeVisible();
   await page.context().clearCookies();
   await page.goto(baseURL);
   await settings.click();
-  await page.getByRole("link", { name: "Connected Accounts" }).click();
   await expect(
     discogs.getByRole("button", { name: "Connect Discogs" }),
   ).toBeVisible();

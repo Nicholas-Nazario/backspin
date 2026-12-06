@@ -116,9 +116,9 @@ try {
       .isVisible(),
     false,
   );
-  await page.getByLabel("Settings", { exact: true }).click();
-  await page.getByRole("link", { name: "Connected Accounts" }).click();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByRole("button", { name: "Disconnect Discogs" }).waitFor();
+  await page.getByRole("button", { name: "Close Settings" }).click();
   await page.getByRole("link", { name: "Collection", exact: true }).click();
   await page.getByLabel("Find a record").fill("First");
   await expect(page.getByTestId("record-grid").locator("article")).toHaveCount(1);

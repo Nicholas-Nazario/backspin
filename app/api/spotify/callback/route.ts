@@ -1,4 +1,3 @@
-import { canConnectSpotify } from "../../../../lib/spotify-eligibility";
 import { NextRequest, NextResponse } from "next/server";
 import { cookieOptions, origin, seal, unseal } from "../../../../lib/session";
 import { consumeAttempt } from "../../../../lib/oauth-attempts";
@@ -44,8 +43,6 @@ export async function GET(req: NextRequest) {
     }
     const code = req.nextUrl.searchParams.get("code");
     if (!code || code.length > 8192 || req.nextUrl.searchParams.has("error"))
-      return response;
-    if (!canConnectSpotify(req.cookies.get("mdj_session")?.value))
       return response;
     const token = await exchangeSpotifyCode(code);
     const displayName = await spotifyDisplayName(token.accessToken);

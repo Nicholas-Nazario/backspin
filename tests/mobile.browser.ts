@@ -167,8 +167,7 @@ try {
       path: `/tmp/backspin-mobile-result-${viewport.width}.png`,
       fullPage: true,
     });
-    await page.getByLabel("Settings", { exact: true }).tap();
-    await page.getByRole("link", { name: "Connected Accounts" }).tap();
+    await page.getByRole("button", { name: "Settings", exact: true }).tap();
     await fits(`settings ${viewport.width}`);
     const disconnect = page.getByRole("button", {
       name: "Disconnect Discogs",
@@ -177,9 +176,9 @@ try {
     await expect(disconnect).toBeVisible();
     await page.getByText(/Connected as/).tap();
     await expect(disconnect).toBeVisible();
-    await page.getByRole("heading", { name: "Backspin", exact: true }).tap();
+    await page.getByRole("button", { name: "Close Settings" }).tap();
     await expect(disconnect).toBeHidden();
-    await page.getByLabel("Settings", { exact: true }).tap();
+    await page.getByRole("button", { name: "Settings", exact: true }).tap();
     await expect(
       page.getByRole("heading", { name: "Settings", exact: true }),
     ).toBeVisible();

@@ -7,7 +7,6 @@ import styles from "../page.module.css";
 import {
   ArrowUpRightIcon,
   PathIcon,
-  GearSixIcon,
   AlienIcon,
   VinylRecordIcon,
 } from "@phosphor-icons/react/ssr";
@@ -16,15 +15,24 @@ import { PublicCollectionForm } from "./public-collection-form";
 import Link from "next/link";
 import { BrandMark } from "./brand-mark";
 import interaction from "./interaction.module.css";
+import { SettingsPanel } from "../settings/settings-panel";
+import {
+  SettingsContent,
+  type SettingsResults,
+} from "../settings/settings-content";
 export async function AppShell({
   children,
   active,
   publicCollectionResult,
+  settingsSection,
+  settingsResults,
   tagline = "Less time choosing, more time listening.",
 }: {
   children: React.ReactNode;
-  active: "discover" | "collection" | "explore" | "settings";
+  active: "discover" | "collection" | "explore";
   publicCollectionResult?: string;
+  settingsSection?: string;
+  settingsResults?: SettingsResults;
   tagline?: string;
 }) {
   const s = await collectionAccess();
@@ -34,7 +42,7 @@ export async function AppShell({
     process.env.DISCOGS_CONSUMER_SECRET &&
     process.env.SESSION_KEY
   );
-  return (
+  const shell = (
     <main>
       <header className={styles.header}>
         <h1 className={styles.title}>
@@ -77,24 +85,16 @@ export async function AppShell({
             Explore
           </Link>
         </nav>
-        <Link
-          href="/settings"
-          aria-label="Settings"
-          className={styles.settingsLink}
-        >
-          <GearSixIcon size={20} />
-        </Link>
+        <SettingsPanel initialSection={settingsSection}>
+          <SettingsContent
+            access={s}
+            discogsConfigured={configured}
+            results={settingsResults}
+          />
+        </SettingsPanel>
       </header>
-      {s?.purpose === "public-collection" ? (
-        <PublicCollectionSource key={s.username} username={s.username}>
-          <CatalogPreferenceProvider>{children}</CatalogPreferenceProvider>
-        </PublicCollectionSource>
-      ) : s || active === "settings" ? (
-        <CollectionSourceProvider key={s?.userId} account={s?.userId}>
-          <CatalogPreferenceProvider account={s?.userId}>
-            {children}
-          </CatalogPreferenceProvider>
-        </CollectionSourceProvider>
+      {s ? (
+        children
       ) : (
         <section className={styles["welcome"]}>
           <div className={styles["record"]} aria-hidden="true">
@@ -152,5 +152,17 @@ export async function AppShell({
         </p>
       </footer>
     </main>
+  );
+
+  return s?.purpose === "public-collection" ? (
+    <PublicCollectionSource key={s.username} username={s.username}>
+      <CatalogPreferenceProvider>{shell}</CatalogPreferenceProvider>
+    </PublicCollectionSource>
+  ) : (
+    <CollectionSourceProvider key={s?.userId} account={s?.userId}>
+      <CatalogPreferenceProvider account={s?.userId}>
+        {shell}
+      </CatalogPreferenceProvider>
+    </CollectionSourceProvider>
   );
 }
