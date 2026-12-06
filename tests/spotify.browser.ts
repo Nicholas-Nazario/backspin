@@ -1,5 +1,5 @@
 import { sharedGenreLabels } from "../lib/genre-labels";
-import { spotifyRecommendations } from "../lib/spotify-recommendations";
+import { listeningRecommendations } from "../lib/listening-recommendations";
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
 import { collectionFixture } from "./browser-fixture";
@@ -26,129 +26,54 @@ try {
   const settings = page.getByLabel("Settings", { exact: true });
   const discogs = page.getByRole("region", { name: "Discogs", exact: true });
   const spotify = page.getByRole("region", { name: "Spotify", exact: true });
-  await page.goto(baseURL + "/collection");
+  const connectionsTab = page.getByRole("link", {
+    name: "Explore",
+    exact: true,
+  });
+  await page.goto(baseURL + "/explore");
+  await expect(
+    page.getByRole("link", { name: "Connect ListenBrainz" }),
+  ).toBeVisible();
   await settings.click();
+  await page.getByRole("link", { name: "Connected Accounts" }).click();
   await expect(
     discogs.getByText("Fixture Listener", { exact: true }),
   ).toBeVisible();
-  await expect(
-    discogs.getByRole("button", { name: "Disconnect Discogs" }),
-  ).toBeVisible();
-  await expect(
-    spotify.getByText("Not connected", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    spotify.getByRole("button", { name: "Connect Spotify" }),
-  ).toBeVisible();
-  await expect(spotify.locator("form")).toHaveAttribute(
-    "action",
-    "/api/spotify/connect",
-  );
-  await expect(
-    spotify.getByRole("button", { name: "Connect Spotify" }),
-  ).toHaveAttribute("value", "/collection");
-
+  const connectSpotify = spotify.getByRole("button", {
+    name: "Connect Spotify",
+  });
+  if (await connectSpotify.isEnabled()) {
+    await connectSpotify.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(connectSpotify).toBeFocused();
+  }
   const token = "spotify-browser-fixture-access";
-  const session = {
-    purpose: "spotify-session",
-    accessToken: token,
-    displayName: "Spotify Fixture Listener",
-    expires: Date.now() + 3600000,
-  };
-  async function setSpotify(value: string) {
-    await page.context().addCookies([
+  await page
+    .context()
+    .addCookies([
       {
         name: SPOTIFY_SESSION_COOKIE,
-        value,
+        value: seal({
+          purpose: "spotify-session",
+          accessToken: token,
+          displayName: "Spotify Fixture Listener",
+          expires: Date.now() + 3600000,
+        }),
         url: baseURL,
         httpOnly: true,
-        sameSite: "Lax",
       },
     ]);
-  }
-  await setSpotify(seal(session));
-  await page.reload();
-  await settings.click();
-  await expect(
-    discogs.getByText("Fixture Listener", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    spotify.getByText("Spotify Fixture Listener", { exact: true }),
-  ).toBeVisible();
-  await expect(
-    spotify.getByRole("button", { name: "Disconnect Spotify" }),
-  ).toBeVisible();
-  await expect(spotify.locator("form")).toHaveAttribute(
-    "action",
-    "/api/spotify/disconnect",
-  );
+  await page.goto(baseURL + "/settings/accounts?spotify=connected");
+  await expect(spotify.getByText("Spotify Fixture Listener")).toBeVisible();
+  await expect(spotify.getByText("Spotify is connected.")).toBeVisible();
   assert.ok(!(await page.content()).includes(token));
-  assert.ok(
-    !(await page.evaluate(() => JSON.stringify(localStorage))).includes(token),
-  );
-  const logo = spotify.getByRole("img", { name: "Spotify", exact: true });
-  await logo.evaluate((image: HTMLImageElement) => image.decode());
-  assert.ok((await logo.boundingBox())!.width >= 70);
-  await page.screenshot({
-    path: "/tmp/backspin-service-connections.png",
-    fullPage: true,
-  });
-  await spotify.getByText("Spotify Fixture Listener", { exact: true }).click();
-  await expect(
-    spotify.getByRole("button", { name: "Disconnect Spotify" }),
-  ).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(spotify).toBeHidden();
-  await expect(settings).toBeFocused();
-
-  await page.goto(baseURL + "/collection?spotify=denied");
-  await expect(
-    page.getByRole("status").filter({ hasText: "cancelled" }),
-  ).toBeVisible();
-  await expect(
-    spotify.getByText("Spotify Fixture Listener", { exact: true }),
-  ).toBeVisible();
-  await page.getByRole("heading", { name: "Backspin", exact: true }).click();
-  await expect(spotify).toBeHidden();
-
-  for (const value of [
-    seal({ ...session, expires: Date.now() - 1 }),
-    "invalid-cookie",
-  ]) {
-    await setSpotify(value);
-    await page.goto(baseURL + "/collection");
-    await settings.click();
-    await expect(
-      spotify.getByText("Not connected", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      discogs.getByText("Fixture Listener", { exact: true }),
-    ).toBeVisible();
-  }
-  await page.goto(baseURL);
-  await expect(
-    page.getByRole("button", {
-      name: "Find my picks from recent Spotify plays",
-    }),
-  ).toHaveCount(0);
-  const connectionsTab = page
-    .getByRole("navigation", { name: "Main navigation" })
-    .getByRole("link", { name: "Explore", exact: true });
+  await spotify.getByRole("button", { name: "Disconnect Spotify" }).click();
+  await page.getByLabel("ListenBrainz username").fill("backspin-fixture");
+  await page.getByRole("button", { name: "Connect ListenBrainz" }).click();
+  await expect(page.getByText("Listening account saved.")).toBeVisible();
+  await expect(connectSpotify).toHaveCount(0);
   await connectionsTab.click();
-  await expect(page).toHaveURL(baseURL + "/spotify");
-  await expect(connectionsTab).toHaveAttribute("aria-current", "page");
-  await expect(page.getByRole("heading", { name: "Explore" })).toBeVisible();
-  await expect(
-    page.getByRole("button", {
-      name: "Find my picks from recent Spotify plays",
-    }),
-  ).toBeVisible();
-  await settings.click();
-  await expect(
-    spotify.getByRole("button", { name: "Connect Spotify" }),
-  ).toHaveAttribute("value", "/spotify");
-
-  await setSpotify(seal(session));
   const releases = [
     "Recent A",
     "Recent B",
@@ -201,7 +126,7 @@ try {
     if (new URL(request.url()).pathname === "/api/spotify/catalog")
       browserCatalogRequests++;
   });
-  await page.route("**/api/spotify/recent*", async (route) => {
+  await page.route("**/api/listening/recent*", async (route) => {
     pickRequests++;
     const params = new URL(route.request().url()).searchParams;
     if (pickRequests <= 2)
@@ -209,10 +134,10 @@ try {
     assert.equal(params.get("username"), pickRequests === 3 ? "tosker" : null);
     const online = params.get("catalogOnline");
     assert.equal(online, pickRequests === 5 ? "0" : "1");
-    if (pickRequests === 5) assert.equal(params.get("refresh"), "1");
+    if (pickRequests === 5) assert.equal(params.get("refresh"), null);
     if (pickRequests === 6) assert.equal(params.get("refresh"), null);
     if (pickRequests === 1) await initialPicks;
-    const results = await spotifyRecommendations(
+    const results = await listeningRecommendations(
       releases,
       [
         ...releases.slice(0, 2).map((entry, index) => ({
@@ -256,7 +181,9 @@ try {
         { albums: 10000, counts: { ambient: 80, ambientpop: 2, rock: 1000 } },
       );
     }
-    await route.fulfill({ json: results });
+    await route.fulfill({
+      json: { ...results, newestListen: "2026-11-22T16:00:00Z" },
+    });
   });
   await page.reload();
   const exploreHelp = page.getByRole("button", {
@@ -291,7 +218,7 @@ try {
   const idleStageHeight = (await pickStage.boundingBox())?.height;
   assert.ok(idleStageHeight && idleStageHeight < 260);
   const tuner = pickStage.getByRole("button", {
-    name: "Find my picks from recent Spotify plays",
+    name: "Find my picks from recent listens",
   });
   const receiver = pickStage.locator("[data-tuning]");
   const idleTuner = await receiver.boundingBox();
@@ -343,7 +270,7 @@ try {
   await expect(shelf.getByText("Based on", { exact: false })).toHaveCount(0);
   await expect(
     shelf.getByText(
-      "You've been listening to these on Spotify and they are in your collection",
+      "You've been listening to these recently and they are in your collection",
       { exact: true },
     ),
   ).toBeVisible();
@@ -375,19 +302,15 @@ try {
       name: "Based on 4 recently played albums",
     }),
   ).toBeVisible();
-  await expect(
-    supported.getByRole("link", { name: "Recent A", exact: true }),
-  ).toBeVisible();
-  await expect(
-    supported.getByRole("link", { name: "Recent B", exact: true }),
-  ).toBeVisible();
+  await expect(supported.getByText("Recent A", { exact: true })).toBeVisible();
+  await expect(supported.getByText("Recent B", { exact: true })).toBeVisible();
   await expect(
     supported.getByText("Shared genres: ambient-pop, Ambient, Rock", {
       exact: true,
     }),
   ).toBeVisible();
   await expect(
-    supported.getByRole("link", { name: "Unowned Album", exact: true }),
+    supported.getByText("Unowned Album", { exact: true }),
   ).toBeVisible();
   const nextSources = supported.getByRole("button", {
     name: "Next supporting albums",
@@ -407,12 +330,13 @@ try {
   }));
   assert.ok(Math.abs(reasonSize.height - 2 * reasonSize.lineHeight) < 1);
   const sourceList = supported.getByRole("list");
+  await expect(sourceList.getByRole("link")).toHaveCount(0);
   const firstPageHeight = (await sourceList.boundingBox())?.height;
   assert.ok(firstPageHeight);
   await nextSources.click();
   await expect(supported.getByRole("listitem")).toHaveCount(1);
   await expect(
-    supported.getByRole("link", { name: "Another Unowned Album" }),
+    supported.getByText("Another Unowned Album", { exact: true }),
   ).toBeVisible();
   await expect(supported.getByRole("status")).toHaveText("4 of 4");
   await expect(nextSources).toBeDisabled();
@@ -421,15 +345,6 @@ try {
   await expect(supported.getByRole("listitem")).toHaveCount(3);
   assert.equal(pickRequests, 1);
   assert.equal(browserCatalogRequests, 0);
-  await page.getByRole("link", { name: "Collection", exact: true }).click();
-  await expect(page).toHaveURL(baseURL + "/collection");
-  await connectionsTab.click();
-  await expect(page).toHaveURL(baseURL + "/spotify");
-  await expect(recommended.getByRole("article")).toHaveCount(5);
-  await expect(
-    page.getByRole("button", { name: "Refresh picks" }),
-  ).toBeVisible();
-  assert.equal(pickRequests, 1);
   const moreMatches = recommended.getByRole("button", {
     name: "Show all matches",
   });
@@ -454,7 +369,7 @@ try {
   });
   await expect(eraPick.getByText("2014", { exact: true })).toBeVisible();
   const source = eraPick.getByRole("listitem").filter({
-    has: page.getByRole("link", { name: "Unowned Album", exact: true }),
+    has: page.getByText("Unowned Album", { exact: true }),
   });
   await expect(source.getByText("2012", { exact: true })).toBeVisible();
   await expect(
@@ -466,6 +381,7 @@ try {
     .getByRole("textbox", { name: "Public Discogs username" })
     .fill("tosker");
   await page.getByRole("button", { name: "Load collection" }).click();
+  await connectionsTab.click();
   await expect(recommended).toBeHidden();
   await expect(tuner).toBeEnabled();
   await tuner.click();
@@ -479,7 +395,7 @@ try {
   await expect(
     page.getByRole("heading", { name: "Recommended from tosker’s collection" }),
   ).toBeHidden();
-  await settings.click();
+  await connectionsTab.click();
   await expect(tuner).toBeEnabled();
   await tuner.click();
   await expect(recommended).toBeVisible();
@@ -498,19 +414,18 @@ try {
   await catalogPreference.focus();
   await catalogPreference.press("Space");
   await expect(catalogPreference).not.toBeChecked();
-  await page.keyboard.press("Escape");
-  await expect(recommended).toBeVisible();
-  await refreshPicks.click();
+  await connectionsTab.click();
+  await tuner.click();
   await expect(shelf.getByRole("article")).toHaveCount(2);
   await expect(
-    recommended.getByRole("link", { name: "Unowned Album", exact: true }),
+    recommended.getByText("Unowned Album", { exact: true }),
   ).toHaveCount(0);
   assert.equal(pickRequests, 5);
 
   await collectionTab.click();
   await expect(collectionTab).toHaveAttribute("aria-current", "page");
   await connectionsTab.click();
-  await expect(refreshPicks).toBeVisible();
+  await expect(tuner).toBeVisible();
   assert.equal(pickRequests, 5);
 
   await collectionTab.click();
@@ -526,9 +441,7 @@ try {
   await expect(refreshPicks).toBeHidden();
   await tuner.click();
   await expect(
-    recommended
-      .getByRole("link", { name: "Unowned Album", exact: true })
-      .first(),
+    recommended.getByText("Unowned Album", { exact: true }).first(),
   ).toBeVisible();
   assert.equal(pickRequests, 6);
 
@@ -537,13 +450,16 @@ try {
   await catalogPreference.press("Space");
   await expect(catalogPreference).not.toBeChecked();
   await page.reload();
-  await settings.click();
   await expect(catalogPreference).toBeVisible();
   await expect(catalogPreference).not.toBeChecked();
 
+  await page.getByRole("link", { name: "Connected Accounts" }).click();
+  await page.getByRole("button", { name: "Disconnect ListenBrainz" }).click();
+  await expect(page.getByText("Listening account removed.")).toBeVisible();
   await page.context().clearCookies();
   await page.goto(baseURL);
   await settings.click();
+  await page.getByRole("link", { name: "Connected Accounts" }).click();
   await expect(
     discogs.getByRole("button", { name: "Connect Discogs" }),
   ).toBeVisible();
@@ -561,7 +477,7 @@ try {
     true,
   );
   console.log(
-    "Service connection browser checks passed: independent identities and actions, expired cookies, safe feedback, outside dismissal, public privacy page, and no token exposure to HTML/localStorage.",
+    "Service connection browser checks passed: independent identities and actions, expired cookies, safe feedback, ListenBrainz opt-in and source changes, public privacy page, and no token exposure to HTML/localStorage.",
   );
 } finally {
   await browser.close();

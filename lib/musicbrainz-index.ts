@@ -25,12 +25,14 @@ type CatalogIdentity = {
   artists: string[];
   discogsMasterId?: number;
   spotifyAlbumId?: string;
+  releaseGroupId?: string;
 };
 
 function findReleaseGroup(
   discogsMasterId: number | undefined,
   spotifyAlbumId: string | undefined,
   fallbackKey: string | null | undefined,
+  releaseGroupId?: string,
 ) {
   const snapshot = openSnapshot();
   if (!snapshot) return;
@@ -46,13 +48,15 @@ function findReleaseGroup(
     id: string;
   }[];
   if (linked.length > 1) return null;
-  const byLink = linked.length === 1;
+  if (releaseGroupId && linked.length && linked[0].id !== releaseGroupId)
+    return null;
+  const byLink = !!releaseGroupId || linked.length === 1;
   if (!byLink && !fallbackKey) return;
   const rows = (
     byLink
       ? db
           .prepare("SELECT id, year, genres FROM release_groups WHERE id = ?")
-          .all(linked[0].id)
+          .all(releaseGroupId ?? linked[0].id)
       : db
           .prepare(
             "SELECT id, year, genres FROM release_groups WHERE album_key = ? LIMIT 2",
@@ -90,7 +94,12 @@ export function snapshotMusicBrainzAlbum(identity: CatalogIdentity) {
     title.trim() && artistKeys(artists).length
       ? albumKey(title, artists)
       : undefined;
-  const match = findReleaseGroup(discogsMasterId, spotifyAlbumId, fallbackKey);
+  const match = findReleaseGroup(
+    discogsMasterId,
+    spotifyAlbumId,
+    fallbackKey,
+    identity.releaseGroupId,
+  );
   if (!match) return match === null ? null : undefined;
   const { db, date, row, byLink } = match;
   const discogs = db

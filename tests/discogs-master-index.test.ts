@@ -16,7 +16,7 @@ import {
   resolveMasterYear,
   resolveMissingMasterYears,
 } from "../lib/year-data";
-import { spotifyRecommendations } from "../lib/spotify-recommendations";
+import { listeningRecommendations } from "../lib/listening-recommendations";
 import { importDiscogsMasters } from "../scripts/import-discogs-masters";
 
 test("import preserves unknown masters and prefers snapshot metadata over live results", async () => {
@@ -123,7 +123,7 @@ test("import preserves unknown masters and prefers snapshot metadata over live r
       null,
     );
 
-    const localPicks = await spotifyRecommendations(
+    const localPicks = await listeningRecommendations(
       [
         {
           id: 10,

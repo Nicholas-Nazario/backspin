@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { UpstreamError } from "../lib/discogs";
-import { spotifyRecommendations } from "../lib/spotify-recommendations";
+import { listeningRecommendations } from "../lib/listening-recommendations";
 
 const entries = [
   {
@@ -24,7 +24,7 @@ const token = { key: "fixture", secret: "fixture" };
 
 test("one server result ranks all distinct eligible recent releases", async () => {
   const searched: string[] = [];
-  const results = await spotifyRecommendations(
+  const results = await listeningRecommendations(
     entries,
     [...plays, plays[0]],
     { masters: {} },
@@ -49,7 +49,7 @@ for (const status of [401, 429]) {
   test(`Discogs ${status} stops live requests and preserves later snapshot matches`, async () => {
     const checked: string[] = [];
     const online: string[] = [];
-    const results = await spotifyRecommendations(
+    const results = await listeningRecommendations(
       entries,
       plays,
       { masters: {} },

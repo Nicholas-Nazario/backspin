@@ -2,7 +2,7 @@ import { LightbulbIcon, XIcon } from "@phosphor-icons/react";
 import { useRef } from "react";
 import { genreMatchYearWindow } from "../../lib/recent-recommendation";
 import interaction from "../components/interaction.module.css";
-import styles from "./spotify-picks.module.css";
+import styles from "./explore-picks.module.css";
 
 export function ExploreHelp() {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -48,7 +48,7 @@ export function ExploreHelp() {
           </button>
         </div>
         <p>
-          Backspin compares your recent Spotify listening with the selected
+          Backspin compares your recent ListenBrainz listening with the selected
           Discogs collection. It checks the Discogs catalog for releases it
           can’t match in that collection.
         </p>

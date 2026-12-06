@@ -7,6 +7,7 @@ const recencyHalfWeightDays = 3;
 
 export type RecentPlay = {
   albumId: string;
+  releaseGroupId?: string;
   album: string;
   artists: string[];
   playedAt: string;

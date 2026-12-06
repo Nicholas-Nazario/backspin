@@ -22,22 +22,18 @@ export default function PrivacyPage() {
         monthly masters data. Backspin may look up and cache years for masters
         missing from that catalog.
       </p>
+      <h2>Listening history</h2>
+      <p>
+        Backspin stores your ListenBrainz username with your Discogs account
+        until you remove it in Connected Accounts. Explore requests recent
+        public listens to match albums to your shelf. Listening history and
+        picks stay in request and page memory. Online catalog searches may send
+        album titles and artist names to Discogs.
+      </p>
       <h2>Spotify</h2>
       <p>
-        Connecting Spotify reads your display name for Settings and requests
-        access to recent plays. When you ask for Spotify picks, Backspin fetches
-        up to 50 recent plays and matches them against the selected Discogs
-        collection on the server. Backspin can reuse completed picks for up to
-        ten minutes in a connection-scoped server cache. Explore keeps the
-        returned recommendations and the listening metadata that explains them
-        in memory for this browser tab. Backspin does not save listening history
-        to disk or send your Discogs collection to Spotify.
-      </p>
-      <p>
-        For albums outside the selected collection, Backspin first checks its
-        local Discogs catalog by album title and artist. If it falls back to a
-        live search, it sends the album title and artist names to Discogs.
-        Spotify account details and play times stay in Backspin.
+        An optional Spotify connection shows your display name in Connected
+        Accounts. Explore uses ListenBrainz for personalized picks.
       </p>
       <h2>Cookies and stored data</h2>
       <p>
@@ -77,10 +73,10 @@ export default function PrivacyPage() {
       <h2>Other services</h2>
       <p>
         Discogs supplies album artwork, and your browser requests those images
-        directly. Spotify supplies the cover artwork for recently played albums.
-        The hosting provider processes network requests to serve Backspin.
-        Backspin does not implement advertising, analytics tracking, or a
-        listening-history database. Spotify’s own handling of your data is
+        directly. Your browser requests listening-album thumbnails from Cover
+        Art Archive. The hosting provider processes network requests to serve
+        Backspin. Backspin does not implement advertising, analytics tracking,
+        or a listening-history database. Spotify’s own handling of your data is
         described in its{" "}
         <a href="https://www.spotify.com/legal/privacy-policy/">
           privacy policy

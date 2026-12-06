@@ -1,18 +1,15 @@
-import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { z } from "zod";
-import { unseal, type Session } from "./session";
+import { unseal } from "./session";
 
 export const SPOTIFY_SESSION_COOKIE = "backspin_spotify";
 export const SPOTIFY_HANDSHAKE_COOKIE = "backspin_spotify_handshake";
-export const spotifyReturnPath = z.enum(["/", "/collection", "/spotify"]);
-export type SpotifyReturnPath = z.infer<typeof spotifyReturnPath>;
+export const connectedAccountsPath = "/settings/accounts";
 
 export const spotifyHandshakeSchema = z.object({
   purpose: z.literal("spotify-handshake"),
   id: z.string().uuid(),
   state: z.string().min(32).max(128),
-  returnTo: spotifyReturnPath,
   expires: z.number(),
 });
 export const spotifySessionSchema = z.object({
@@ -34,24 +31,4 @@ export async function spotifySession() {
   return readSpotifySession(
     (await cookies()).get(SPOTIFY_SESSION_COOKIE)?.value,
   );
-}
-
-export function spotifyConnectionScope(
-  discogs: Session,
-  spotify: z.infer<typeof spotifySessionSchema>,
-) {
-  return {
-    key: createHash("sha256")
-      .update(
-        JSON.stringify([
-          discogs.userId,
-          discogs.token.key,
-          discogs.expires,
-          spotify.accessToken,
-          spotify.expires,
-        ]),
-      )
-      .digest("base64url"),
-    expires: Math.min(discogs.expires, spotify.expires),
-  };
 }

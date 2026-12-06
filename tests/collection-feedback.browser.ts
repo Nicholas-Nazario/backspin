@@ -5,26 +5,8 @@ import { collectionFixture } from "./browser-fixture";
 const baseURL = process.env.BACKSPIN_TEST_URL || "http://127.0.0.1:3011";
 const browser = await chromium.launch();
 const returns = [
-  {
-    path: "/?discogs=connected",
-    heading: null,
-    notice: "Discogs is connected.",
-  },
-  {
-    path: "/?discogs=denied",
-    heading: null,
-    notice: "Discogs connection was cancelled.",
-  },
-  {
-    path: "/spotify?spotify=connected",
-    heading: "Explore",
-    notice: "Spotify is connected.",
-  },
-  {
-    path: "/collection?spotify=denied",
-    heading: "Collection",
-    notice: "Spotify connection was cancelled.",
-  },
+  { path: "/", heading: null },
+  { path: "/collection", heading: "Collection" },
 ];
 
 async function headerBounds(page: Page) {
@@ -40,12 +22,15 @@ async function headerBounds(page: Page) {
 
 try {
   for (const width of [390, 1280]) {
-    for (const { path, heading, notice } of returns) {
+    for (const { path, heading } of returns) {
       const { page } = await collectionFixture(browser, baseURL);
       await page.setViewportSize({ width, height: 900 });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.addInitScript(() => {
-        sessionStorage.setItem("backspin.collectionUsername", "public-fixture");
+        sessionStorage.setItem(
+          "backspin.collectionUsername.999999",
+          "public-fixture",
+        );
       });
 
       const requests: URL[] = [];
@@ -80,7 +65,6 @@ try {
         await expect(
           page.getByRole("navigation", { name: "Main navigation" }),
         ).toBeVisible();
-        await expect(page.getByText(notice, { exact: true })).toBeVisible();
         if (heading)
           await expect(
             page.getByRole("heading", { name: heading, exact: true, level: 2 }),
@@ -106,7 +90,6 @@ try {
         await expect(
           page.getByText("This public collection is empty."),
         ).toHaveCount(0);
-        await page.getByLabel("Settings", { exact: true }).click();
         retrying = true;
         await page.getByRole("button", { name: "Retry collection" }).click();
         await expect(

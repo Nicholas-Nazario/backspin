@@ -8,12 +8,12 @@ import type { RecentPick, ShelfPick } from "../../lib/recent-recommendation";
 import { sharedGenreLabels } from "../../lib/genre-labels";
 import { Cover } from "../collection/record-card";
 import interaction from "../components/interaction.module.css";
-import styles from "./spotify-picks.module.css";
+import styles from "./explore-picks.module.css";
 
 const initialPickCount = 5;
 const sourcesPerPage = 3;
 
-export function SpotifyResults({
+export function ExploreResults({
   recommended,
   onShelf,
   username,
@@ -32,7 +32,7 @@ export function SpotifyResults({
               : "Recommended from Your Collection"
           }
           picks={recommended}
-          renderPick={(pick) => <SpotifyConnection pick={pick} />}
+          renderPick={(pick) => <ShelfConnection pick={pick} />}
         />
       )}
       {onShelf.length > 0 && (
@@ -44,8 +44,8 @@ export function SpotifyResults({
           }
           subtitle={
             username
-              ? "You’ve been listening to these on Spotify."
-              : "You've been listening to these on Spotify and they are in your collection"
+              ? "You’ve been listening to these recently."
+              : "You've been listening to these recently and they are in your collection"
           }
           picks={onShelf}
           listClass={styles.shelfList}
@@ -79,7 +79,7 @@ function MatchList<Pick extends ShelfPick>({
     <section className={styles.matchSection} aria-label={title}>
       <h3>{title}</h3>
       {subtitle && <p className={styles.matchSubtitle}>{subtitle}</p>}
-      <ol className={`${styles.spotifyResults} ${listClass ?? ""}`}>
+      <ol className={`${styles.exploreResults} ${listClass ?? ""}`}>
         {visiblePicks.map((pick) => (
           <li key={pick.key}>{renderPick(pick)}</li>
         ))}
@@ -93,14 +93,10 @@ function MatchList<Pick extends ShelfPick>({
   );
 }
 
-function albumUrl(id: string) {
-  return `https://open.spotify.com/album/${id}`;
-}
-
-function SpotifyArtwork({ artworkUrl }: { artworkUrl?: string }) {
+function ListeningArtwork({ artworkUrl }: { artworkUrl?: string }) {
   const [failed, setFailed] = useState(false);
   return (
-    <div className={styles.spotifyArtwork}>
+    <div className={styles.listeningArtwork}>
       {artworkUrl && !failed ? (
         <img
           src={artworkUrl}
@@ -116,7 +112,7 @@ function SpotifyArtwork({ artworkUrl }: { artworkUrl?: string }) {
   );
 }
 
-function SpotifyConnection({ pick }: { pick: RecentPick }) {
+function ShelfConnection({ pick }: { pick: RecentPick }) {
   const { entry, matches } = pick;
   const [sourcePage, setSourcePage] = useState(0);
   const sourceListId = useId();
@@ -202,14 +198,14 @@ function SpotifyConnection({ pick }: { pick: RecentPick }) {
                 const artist = play.artists.join(", ");
                 return (
                   <li key={play.albumId}>
-                    <SpotifyArtwork
+                    <ListeningArtwork
                       key={play.artworkUrl}
                       artworkUrl={play.artworkUrl}
                     />
                     <div className={styles.sourceInfo}>
-                      <a href={albumUrl(play.albumId)} title={play.album}>
+                      <span className={styles.sourceTitle} title={play.album}>
                         {play.album}
-                      </a>
+                      </span>
                       <p className={styles.sourceByline}>
                         <span title={artist}>{artist}</span>
                         {sourceYear != null && (

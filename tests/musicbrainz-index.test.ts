@@ -13,7 +13,7 @@ import {
 } from "../lib/year-data";
 import { snapshotMusicBrainzAlbum } from "../lib/musicbrainz-index";
 import { unifiedCatalogAlbum } from "../lib/unified-catalog";
-import { spotifyRecommendations } from "../lib/spotify-recommendations";
+import { listeningRecommendations } from "../lib/listening-recommendations";
 import { importMusicBrainz } from "../scripts/import-musicbrainz";
 
 const groupId = "2995fa9d-1549-4b8b-9dbc-2250db9ad683";
@@ -110,7 +110,7 @@ test("the local catalog joins provider IDs, skips ambiguous names, and fills mis
   assert.deepEqual(discogs.discogs?.styles, ["Ambient"]);
   assert.deepEqual(discogs.musicBrainz?.genres, [genre]);
 
-  const results = await spotifyRecommendations(
+  const results = await listeningRecommendations(
     [
       {
         id: 1,
@@ -123,7 +123,8 @@ test("the local catalog joins provider IDs, skips ambiguous names, and fills mis
     ],
     [
       {
-        albumId: "ExampleRelease",
+        albumId: groupId,
+        releaseGroupId: groupId,
         album: "Echoes",
         artists: ["Example"],
         playedAt: "2026-11-28T12:00:00Z",

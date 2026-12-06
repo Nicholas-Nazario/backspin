@@ -11,7 +11,10 @@ import {
 import { consumeAttempt } from "../../../../lib/oauth-attempts";
 import { z } from "zod";
 export async function GET(req: Request) {
-  const response = NextResponse.redirect(origin() + "/?discogs=error", 303);
+  const response = NextResponse.redirect(
+    origin() + "/settings/accounts?discogs=error",
+    303,
+  );
   response.headers.set("Cache-Control", "no-store");
   response.headers.set("Referrer-Policy", "no-referrer");
   response.cookies.set("mdj_handshake", "", { ...cookieOptions, maxAge: 0 });
@@ -23,7 +26,10 @@ export async function GET(req: Request) {
       u = new URL(req.url);
     if (h.expires <= Date.now() || !consumeAttempt(h.id)) return response;
     if (u.searchParams.get("denied") === h.token.key) {
-      response.headers.set("Location", origin() + "/?discogs=denied");
+      response.headers.set(
+        "Location",
+        origin() + "/settings/accounts?discogs=denied",
+      );
       return response;
     }
     const verifier = u.searchParams.get("oauth_verifier");
@@ -35,7 +41,10 @@ export async function GET(req: Request) {
     const identity = z
       .object({ id: z.number(), username: z.string().min(1) })
       .parse(await (await request("/oauth/identity", token)).json());
-    response.headers.set("Location", origin() + "/?discogs=connected");
+    response.headers.set(
+      "Location",
+      origin() + "/settings/accounts?discogs=connected",
+    );
     response.cookies.set(
       "mdj_session",
       seal({

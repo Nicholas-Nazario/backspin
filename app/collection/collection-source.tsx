@@ -8,8 +8,6 @@ import {
   type ReactNode,
 } from "react";
 
-const storageKey = "backspin.collectionUsername";
-
 const CollectionSourceContext = createContext<{
   username: string | undefined;
   revision: number;
@@ -18,9 +16,12 @@ const CollectionSourceContext = createContext<{
 
 export function CollectionSourceProvider({
   children,
+  account,
 }: {
   children: ReactNode;
+  account?: number;
 }) {
+  const storageKey = "backspin.collectionUsername" + "." + (account ?? "guest");
   const [source, setSource] = useState<{
     username: string | undefined;
     revision: number;
@@ -37,7 +38,7 @@ export function CollectionSourceProvider({
       // The connected account remains usable when browser storage is blocked.
       setSource({ username: "", revision: 0 });
     }
-  }, []);
+  }, [storageKey]);
 
   function setUsername(value: string) {
     setSource((current) =>

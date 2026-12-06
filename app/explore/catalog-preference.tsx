@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from "react";
 
-const storageKey = "backspin.fetchCatalogOnline";
 const CatalogPreferenceContext = createContext<{
   fetchCatalogOnline: boolean;
   setFetchCatalogOnline: (enabled: boolean) => void;
@@ -16,9 +15,12 @@ const CatalogPreferenceContext = createContext<{
 
 export function CatalogPreferenceProvider({
   children,
+  account,
 }: {
   children: ReactNode;
+  account?: number;
 }) {
+  const storageKey = "backspin.fetchCatalogOnline" + "." + (account ?? "guest");
   const [fetchCatalogOnline, setEnabled] = useState(true);
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export function CatalogPreferenceProvider({
     } catch {
       // The preference still works for this visit if storage is unavailable.
     }
-  }, []);
+  }, [storageKey]);
 
   function setFetchCatalogOnline(enabled: boolean) {
     setEnabled(enabled);

@@ -117,18 +117,11 @@ try {
     false,
   );
   await page.getByLabel("Settings", { exact: true }).click();
-  assert.equal(
-    await page
-      .getByRole("button", { name: "Disconnect Discogs", exact: true })
-      .isVisible(),
-    true,
-  );
-  await page.getByLabel("Settings", { exact: true }).click();
+  await page.getByRole("link", { name: "Connected Accounts" }).click();
+  await page.getByRole("button", { name: "Disconnect Discogs" }).waitFor();
+  await page.getByRole("link", { name: "Collection", exact: true }).click();
   await page.getByLabel("Find a record").fill("First");
-  assert.equal(
-    await page.getByTestId("record-grid").locator("article").count(),
-    1,
-  );
+  await expect(page.getByTestId("record-grid").locator("article")).toHaveCount(1);
   await page.getByLabel("Find a record").fill("");
   await page.getByTestId("filter-panel").locator("summary").click();
   await page

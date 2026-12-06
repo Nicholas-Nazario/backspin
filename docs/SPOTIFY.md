@@ -1,6 +1,6 @@
 # Spotify connection setup
 
-Backspin connects to Spotify through its server-side authorization-code flow. Spotify handles login and consent. Settings identifies the connected profile. The Explore tab asks Backspin to fetch recent plays on demand and rank records from the authenticated Discogs collection. The browser receives the ranked picks and their supporting releases in one response. Backspin can reuse a completed result for up to ten minutes per connection. **Refresh picks** fetches Spotify again while reusing fresh Discogs catalog data.
+Backspin connects to Spotify through its server-side authorization-code flow. Spotify handles login and consent. Connected Accounts displays the connected profile. Explore uses ListenBrainz independently of Spotify.
 
 ## Manual dashboard setup
 
@@ -46,8 +46,7 @@ This setup does not configure a Spotify application, change your Fly secrets, or
 
 ## Authorization and storage
 
-- Backspin requests `user-read-private` for the profile display name and `user-read-recently-played` for [recent plays](https://developer.spotify.com/documentation/web-api/reference/get-recently-played). Accounts connected before the recent-play scope was added must disconnect and reconnect. Choose **Find my picks** on the Explore tab to make a request. The existing picker remains available.
-- Explore uses owned records first and checks the Discogs master catalog for other recent releases. Backspin sends album titles and artist names for these searches. Backspin checks eligible unmatched releases behind the same request using the shared Discogs rate limiter. Explore shows a warning if a provider interruption leaves the results incomplete.
+- Backspin requests only the profile scope for account display.
 - A random state binds the callback to a ten-minute encrypted, HttpOnly handshake cookie and a one-use attempt ID. The existing SQLite attempt table stores only the ID and expiry, never authorization codes, Spotify profile data, or credentials.
 - The access token and display name live only in a separate encrypted, HttpOnly browser cookie. There is no auth localStorage or Spotify account table. The app holds token data transiently while completing authorization. Token values are not passed to client components or written to callback logs.
 - The connection expires with Spotify's access token, usually after one hour, with an eight-hour upper bound. Refresh tokens returned by Spotify are discarded. Reconnect through Spotify when the connection expires; automatic token refresh is unavailable.
@@ -71,6 +70,6 @@ npm run build
 BACKSPIN_TEST_URL=http://localhost:3011 node --env-file=.env.local --import tsx tests/spotify.browser.ts
 ```
 
-Unit fixtures cover state mismatch, expiry, replay, denial, provider failures, callback sanitization, same-origin checks, return-path validation, cookie isolation, and discarded refresh credentials. Browser fixtures cover service-specific identities/actions, expired cookies, safe feedback, Settings dismissal, logo loading, the public privacy page, and absence of access tokens in rendered HTML and localStorage. They intercept provider calls or supply isolated encrypted fixture cookies; they do not verify a live Spotify grant.
+Unit fixtures cover state mismatch, expiry, replay, denial, provider failures, callback sanitization, same-origin checks, return-path validation, cookie isolation, and discarded refresh credentials. Browser fixtures cover service-specific identities/actions, expired cookies, safe feedback, Connected Accounts navigation, logo loading, the public privacy page, and absence of access tokens in rendered HTML and localStorage. They intercept provider calls or supply isolated encrypted fixture cookies; they do not verify a live Spotify grant.
 
 After configuring the dashboard and credentials, manually verify connect, cancellation, profile identity, session expiry/reconnect, and disconnect on the registered local and production origins. An unauthorized development-mode user may complete Spotify login but receive a 403 when the profile is requested; add them to the app allowlist.
