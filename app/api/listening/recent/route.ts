@@ -1,3 +1,4 @@
+import type { NextRequest } from "next/server";
 import { blockedAlbumKeys } from "../../../../lib/blocked-albums";
 import { database } from "../../../../lib/db";
 import {
@@ -5,9 +6,16 @@ import {
   isDiscogsCollectionUsername,
 } from "../../../../lib/discogs-collection";
 import { UpstreamError } from "../../../../lib/discogs";
-import { listeningUsername } from "../../../../lib/listening-account";
+import {
+  guestListeningCookie,
+  readListeningSource,
+} from "../../../../lib/listening-source";
 import { recentListens, ListeningError } from "../../../../lib/listenbrainz";
-import { session, sameOrigin } from "../../../../lib/session";
+import {
+  publicCollectionCookie,
+  readCollectionAccess,
+  sameOrigin,
+} from "../../../../lib/session";
 import { listeningRecommendations } from "../../../../lib/listening-recommendations";
 import { availableMasterYears } from "../../../../lib/year-data";
 
@@ -19,12 +27,22 @@ function reply(body: object, status = 200, retry?: string) {
   if (retry) headers.set("Retry-After", retry);
   return Response.json(body, { status, headers });
 }
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   if (!sameOrigin(request))
     return reply({ error: "Open Backspin to try again." }, 403);
-  const account = await session();
-  if (!account) return reply({ error: "Connect Discogs first." }, 401);
-  const listener = listeningUsername(database(), account.userId);
+  const access = readCollectionAccess(
+    request.cookies.get("mdj_session")?.value,
+    request.cookies.get(publicCollectionCookie)?.value,
+  );
+  if (!access)
+    return reply(
+      { error: "Connect Discogs or choose a public collection first." },
+      401,
+    );
+  const listener = readListeningSource(
+    access.userId,
+    request.cookies.get(guestListeningCookie)?.value,
+  );
   if (!listener)
     return reply(
       {
@@ -48,8 +66,8 @@ export async function POST(request: Request) {
     const entries = plays.length
       ? (
           await discogsCollection(
-            username ?? account.username,
-            account.token,
+            access.token && username ? username : access.username,
+            access.token,
             request.signal,
           )
         ).entries
@@ -68,12 +86,16 @@ export async function POST(request: Request) {
       entries,
       plays,
       { masters },
-      account.token,
+      access.token,
       request.signal,
       undefined,
       { fetchCatalogOnline: online !== "0" },
     );
-    const blocked = new Set(blockedAlbumKeys(database(), account.userId));
+    const blocked = new Set(
+      access.userId === undefined
+        ? []
+        : blockedAlbumKeys(database(), access.userId),
+    );
     return reply({
       ...result,
       newestListen,

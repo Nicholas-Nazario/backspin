@@ -1,23 +1,24 @@
 import Link from "next/link";
-import { database } from "../../lib/db";
-import { session } from "../../lib/session";
-import { listeningUsername } from "../../lib/listening-account";
+import { collectionAccess } from "../../lib/session";
+import { listeningSource } from "../../lib/listening-source";
 import { AppShell } from "../components/app-shell";
 import { ExplorePicks } from "./explore-picks";
 export const metadata = { title: "Explore · Backspin" };
 export default async function ExplorePage() {
-  const account = await session();
-  const username = account && listeningUsername(database(), account.userId);
+  const access = await collectionAccess();
+  const username = access && (await listeningSource(access.userId));
   return (
     <AppShell active="explore">
-      {username && account ? (
-        <ExplorePicks key={JSON.stringify([account.userId, username])} />
+      {username && access ? (
+        <ExplorePicks
+          key={JSON.stringify([access.userId, access.username, username])}
+        />
       ) : (
         <section>
           <h2>Explore</h2>
           <p>
-            Connect ListenBrainz to find records on your shelf from recent
-            listening. Spotify’s data-use restrictions limit personalized picks.
+            Enter a public ListenBrainz username to find records in this
+            collection based on recent listening.
           </p>
           <Link href="/?settings=listenbrainz">Connect ListenBrainz</Link>
         </section>
