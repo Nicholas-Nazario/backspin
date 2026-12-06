@@ -3,15 +3,16 @@ import { blockedAlbumKeys } from "../lib/blocked-albums";
 import { database } from "../lib/db";
 import { randomInt } from "node:crypto";
 import { taglines } from "./recommendation/taglines";
+import type { SettingsResults } from "./settings/settings-content";
 import { AppShell } from "./components/app-shell";
 import Recommendation from "./recommendation/recommendation";
 export const dynamic = "force-dynamic";
 export default async function Home({
   searchParams,
 }: {
-  searchParams: Promise<{ publicCollection?: string }>;
+  searchParams: Promise<SettingsResults & { settings?: string }>;
 }) {
-  const { publicCollection } = await searchParams;
+  const { settings, ...results } = await searchParams;
   const tagline = taglines[randomInt(taglines.length)];
   const account = await session();
   const blockedKeys = account
@@ -21,7 +22,9 @@ export default async function Home({
     <AppShell
       active="discover"
       tagline={tagline}
-      publicCollectionResult={publicCollection}
+      publicCollectionResult={settings ? undefined : results.publicCollection}
+      settingsSection={settings}
+      settingsResults={settings ? results : undefined}
     >
       <Recommendation tagline={tagline} blockedKeys={blockedKeys} />
     </AppShell>

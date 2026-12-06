@@ -9,6 +9,7 @@ import { POST as connect } from "../app/api/spotify/connect/route";
 import { GET as callback } from "../app/api/spotify/callback/route";
 import { POST as disconnect } from "../app/api/spotify/disconnect/route";
 import { database } from "../lib/db";
+import { setListeningUsername } from "../lib/listening-account";
 import { seal, unseal, sessionSchema } from "../lib/session";
 import { createAttempt, consumeAttempt } from "../lib/oauth-attempts";
 import {
@@ -55,17 +56,29 @@ function form(path: string, cookie = "", returnTo = "/collection") {
     body: new URLSearchParams({ returnTo }),
   });
 }
-async function begin(returnTo = "/collection") {
-  const response = await connect(form("/api/spotify/connect", "", returnTo));
+async function begin(returnTo = "/collection", discogsCookie = "") {
+  const response = await connect(
+    form("/api/spotify/connect", discogsCookie, returnTo),
+  );
   assert.equal(response.status, 303);
   const cookie = response.cookies.get(SPOTIFY_HANDSHAKE_COOKIE)!.value;
   const handshake = unseal(cookie);
   return { response, cookie, handshake };
 }
-function callbackRequest(cookie: string, values: Record<string, string>) {
+function callbackRequest(
+  cookie: string,
+  values: Record<string, string>,
+  discogsCookie?: string,
+) {
   return new NextRequest(
     appOrigin + "/api/spotify/callback?" + new URLSearchParams(values),
-    { headers: { Cookie: `${SPOTIFY_HANDSHAKE_COOKIE}=${cookie}` } },
+    {
+      headers: {
+        Cookie: [`${SPOTIFY_HANDSHAKE_COOKIE}=${cookie}`, discogsCookie]
+          .filter(Boolean)
+          .join("; "),
+      },
+    },
   );
 }
 function success() {
@@ -109,13 +122,25 @@ test("connection binds state and exact callback to a protected one-use handshake
   assert.equal(consumeAttempt(handshake.id), false);
 });
 
-test("successful callback encrypts a short-lived session and discards refresh credentials", async () => {
+test("callback with ListenBrainz connected encrypts a short-lived session and discards refresh credentials", async () => {
   success();
-  const { cookie, handshake } = await begin();
-  const request = callbackRequest(cookie, {
-    state: handshake.state,
-    code: "fixture-code",
-  });
+  setListeningUsername(database(), 42, "fixture-listener");
+  const discogsCookie = `mdj_session=${seal({
+    purpose: "session",
+    token: { key: "fixture-key", secret: "fixture-secret" },
+    username: "Fixture Listener",
+    userId: 42,
+    expires: Date.now() + 3600000,
+  })}`;
+  const { cookie, handshake } = await begin("/collection", discogsCookie);
+  const request = callbackRequest(
+    cookie,
+    {
+      state: handshake.state,
+      code: "fixture-code",
+    },
+    discogsCookie,
+  );
   const response = await callback(request);
   assert.equal(
     response.headers.get("location"),

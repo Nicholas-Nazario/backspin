@@ -78,7 +78,9 @@ export function PublicCollectionForm({
         </button>
       </div>
       {result && Object.hasOwn(messages, result) && (
-        <Feedback tone="error">{messages[result]}</Feedback>
+        <div data-settings-feedback>
+          <Feedback tone="error">{messages[result]}</Feedback>
+        </div>
       )}
     </form>
   );

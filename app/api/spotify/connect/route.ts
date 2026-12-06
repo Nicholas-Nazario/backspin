@@ -1,4 +1,3 @@
-import { canConnectSpotify } from "../../../../lib/spotify-eligibility";
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -16,8 +15,6 @@ import {
 
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return new NextResponse("Forbidden", { status: 403 });
-  if (!canConnectSpotify(req.cookies.get("mdj_session")?.value))
-    return NextResponse.redirect(origin() + "/settings/accounts", 303);
   try {
     const state = randomBytes(32).toString("base64url");
     const authorize = spotifyAuthorizationUrl(state);
