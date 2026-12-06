@@ -110,6 +110,12 @@
     font-size: 24px;
   }
 }
+.settingsLink {
+  composes: quiet icon from "./components/interaction.module.css";
+  grid-column: -2;
+  grid-row: 1;
+  justify-self: end;
+}
 .navigation {
   grid-column: 2;
   grid-row: 1;

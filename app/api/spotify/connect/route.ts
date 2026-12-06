@@ -1,3 +1,4 @@
+import { canConnectSpotify } from "../../../../lib/spotify-eligibility";
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import {
@@ -10,15 +11,14 @@ import { createAttempt } from "../../../../lib/oauth-attempts";
 import { spotifyAuthorizationUrl } from "../../../../lib/spotify";
 import {
   SPOTIFY_HANDSHAKE_COOKIE,
-  spotifyReturnPath,
+  connectedAccountsPath,
 } from "../../../../lib/spotify-session";
 
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return new NextResponse("Forbidden", { status: 403 });
-  let returnTo = "/";
+  if (!canConnectSpotify(req.cookies.get("mdj_session")?.value))
+    return NextResponse.redirect(origin() + "/settings/accounts", 303);
   try {
-    const form = await req.formData();
-    returnTo = spotifyReturnPath.safeParse(form.get("returnTo")).data ?? "/";
     const state = randomBytes(32).toString("base64url");
     const authorize = spotifyAuthorizationUrl(state);
     const expires = Date.now() + 10 * 60 * 1000;
@@ -26,7 +26,7 @@ export async function POST(req: NextRequest) {
     const response = NextResponse.redirect(authorize, 303);
     response.cookies.set(
       SPOTIFY_HANDSHAKE_COOKIE,
-      seal({ purpose: "spotify-handshake", id, state, returnTo, expires }),
+      seal({ purpose: "spotify-handshake", id, state, expires }),
       { ...cookieOptions, maxAge: 600 },
     );
     response.headers.set("Cache-Control", "no-store");
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     return response;
   } catch {
     const response = NextResponse.redirect(
-      origin() + returnTo + "?spotify=unavailable",
+      origin() + connectedAccountsPath + "?spotify=unavailable",
       303,
     );
     response.headers.set("Cache-Control", "no-store");

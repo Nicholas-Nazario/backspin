@@ -39,11 +39,14 @@ test("public collection entry verifies access without a user token", async (t) =
         : Response.json({ pagination: { pages: 1 }, releases: [] });
     },
   );
-  function submit(username: string) {
+  function submit(username: string, cookie?: string) {
     return POST(
       new NextRequest(env.APP_URL + "/api/auth/public-collection", {
         method: "POST",
-        headers: { origin: env.APP_URL },
+        headers: {
+          origin: env.APP_URL,
+          ...(cookie ? { cookie: `${publicCollectionCookie}=${cookie}` } : {}),
+        },
         body: new URLSearchParams({ username }),
       }),
     );
@@ -72,4 +75,11 @@ test("public collection entry verifies access without a user token", async (t) =
   assert.equal(access?.username, "public");
   assert.equal(access?.token, undefined);
   assert.equal(access?.userId, undefined);
+
+  const invalidSwitch = await submit("../private", cookie?.value);
+  assert.equal(
+    invalidSwitch.headers.get("location"),
+    env.APP_URL + "/settings?publicCollection=invalid",
+  );
+  assert.equal(invalidSwitch.cookies.has(publicCollectionCookie), false);
 });

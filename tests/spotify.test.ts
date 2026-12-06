@@ -16,7 +16,7 @@ import {
   SPOTIFY_SESSION_COOKIE,
   readSpotifySession,
 } from "../lib/spotify-session";
-import { spotifyConfiguration, spotifyRecentPlays } from "../lib/spotify";
+import { spotifyConfiguration } from "../lib/spotify";
 
 const directory = mkdtempSync(join(tmpdir(), "backspin-spotify-"));
 process.env.DATABASE_PATH = join(directory, "fixture.sqlite");
@@ -89,16 +89,13 @@ test("connection binds state and exact callback to a protected one-use handshake
   const authorize = new URL(response.headers.get("location")!);
   assert.equal(authorize.origin, "https://accounts.spotify.com");
   assert.equal(authorize.searchParams.get("state"), handshake.state);
-  assert.equal(
-    authorize.searchParams.get("scope"),
-    "user-read-private user-read-recently-played",
-  );
+  assert.equal(authorize.searchParams.get("scope"), "user-read-private");
   assert.equal(
     authorize.searchParams.get("redirect_uri"),
     appOrigin + "/api/spotify/callback",
   );
   assert.equal(authorize.searchParams.has("client_secret"), false);
-  assert.equal(handshake.returnTo, "/collection");
+  assert.equal(handshake.returnTo, undefined);
   assert.equal(handshake.purpose, "spotify-handshake");
   assert.ok(!cookie.includes(handshake.state));
   assert.ok(response.headers.get("set-cookie")!.includes("HttpOnly"));
@@ -122,7 +119,7 @@ test("successful callback encrypts a short-lived session and discards refresh cr
   const response = await callback(request);
   assert.equal(
     response.headers.get("location"),
-    appOrigin + "/collection?spotify=connected",
+    appOrigin + "/settings/accounts?spotify=connected",
   );
   assert.equal(response.headers.get("cache-control"), "no-store");
   assert.equal(response.headers.get("referrer-policy"), "no-referrer");
@@ -231,7 +228,7 @@ test("cross-site mutations are forbidden and return destinations cannot escape B
     assert.equal((await handler(request)).status, 403);
   }
   const { handshake } = await begin("https://attacker.invalid");
-  assert.equal(handshake.returnTo, "/");
+  assert.equal(handshake.returnTo, undefined);
   assert.equal(calls.length, 0);
 });
 
@@ -245,7 +242,7 @@ test("disconnect only clears Spotify cookies and invalidates its pending authori
   );
   assert.equal(
     response.headers.get("location"),
-    appOrigin + "/collection?spotify=disconnected",
+    appOrigin + "/settings/accounts?spotify=disconnected",
   );
   assert.equal(response.cookies.get(SPOTIFY_SESSION_COOKIE)!.value, "");
   assert.equal(response.cookies.get(SPOTIFY_HANDSHAKE_COOKIE)!.value, "");
@@ -315,65 +312,14 @@ test("shared OAuth attempts expire without storing credential material", () => {
   assert.equal(consumeAttempt(id), false);
 });
 
-test("recent plays are uncached and reduced to the album fields used for picks", async () => {
-  provider = async () =>
-    Response.json({
-      items: [
-        {
-          played_at: "2026-11-22T16:00:00Z",
-          track: {
-            album: {
-              id: "album123",
-              name: "Example Album",
-              artists: [{ name: "Example Artist" }],
-              images: [
-                { url: "https://example.test/cover" },
-                { url: "https://i.scdn.co/image/abc123" },
-              ],
-            },
-          },
-          context: { uri: "private-playlist" },
-        },
-        { played_at: "2026-11-22T15:00:00Z", track: null },
-      ],
-    });
-
-  assert.deepEqual(
-    await spotifyRecentPlays("fixture-token", new AbortController().signal),
-    {
-      ok: true,
-      plays: [
-        {
-          albumId: "album123",
-          album: "Example Album",
-          artists: ["Example Artist"],
-          playedAt: "2026-11-22T16:00:00Z",
-          artworkUrl: "https://i.scdn.co/image/abc123",
-        },
-      ],
-    },
-  );
-  assert.equal(
-    calls[0].url,
-    "https://api.spotify.com/v1/me/player/recently-played?limit=50",
-  );
-  assert.equal(calls[0].options?.cache, "no-store");
-
-  provider = async () => new Response("private response", { status: 429 });
-  assert.deepEqual(
-    await spotifyRecentPlays("fixture-token", new AbortController().signal),
-    { ok: false, status: 429 },
-  );
-});
-
-test("Spotify authorization and disconnect return to the Spotify tab", async () => {
+test("Spotify authorization and disconnect return to Connected Accounts", async () => {
   const { cookie, handshake } = await begin("/spotify");
   const cancelled = await callback(
     callbackRequest(cookie, { state: handshake.state, error: "access_denied" }),
   );
   assert.equal(
     cancelled.headers.get("location"),
-    appOrigin + "/spotify?spotify=denied",
+    appOrigin + "/settings/accounts?spotify=denied",
   );
 
   const disconnected = await disconnect(
@@ -381,6 +327,6 @@ test("Spotify authorization and disconnect return to the Spotify tab", async () 
   );
   assert.equal(
     disconnected.headers.get("location"),
-    appOrigin + "/spotify?spotify=disconnected",
+    appOrigin + "/settings/accounts?spotify=disconnected",
   );
 });

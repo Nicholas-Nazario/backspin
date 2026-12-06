@@ -11,18 +11,25 @@ import {
   publicCollectionCookie,
   sameOrigin,
   seal,
-  readDiscogsSession,
+  readCollectionAccess,
 } from "../../../../lib/session";
 
 const maxAge = 8 * 3600;
 
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return new NextResponse("Forbidden", { status: 403 });
-  if (readDiscogsSession(req.cookies.get("mdj_session")?.value))
+  const access = readCollectionAccess(
+    req.cookies.get("mdj_session")?.value,
+    req.cookies.get(publicCollectionCookie)?.value,
+  );
+  if (access?.purpose === "session")
     return NextResponse.redirect(origin(), 303);
 
   function redirect(result?: string) {
-    const url = new URL(origin());
+    const url = new URL(
+      result && access?.purpose === "public-collection" ? "/settings" : "/",
+      origin(),
+    );
     if (result) url.searchParams.set("publicCollection", result);
     const response = NextResponse.redirect(url, 303);
     response.headers.set("Cache-Control", "no-store");

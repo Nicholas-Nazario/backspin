@@ -1,3 +1,4 @@
+import { canConnectSpotify } from "../../../../lib/spotify-eligibility";
 import { NextRequest, NextResponse } from "next/server";
 import { cookieOptions, origin, seal, unseal } from "../../../../lib/session";
 import { consumeAttempt } from "../../../../lib/oauth-attempts";
@@ -6,6 +7,7 @@ import {
   spotifyDisplayName,
 } from "../../../../lib/spotify";
 import {
+  connectedAccountsPath,
   SPOTIFY_HANDSHAKE_COOKIE,
   SPOTIFY_SESSION_COOKIE,
   spotifyHandshakeSchema,
@@ -14,9 +16,8 @@ import {
 export async function GET(req: NextRequest) {
   const raw = req.cookies.get(SPOTIFY_HANDSHAKE_COOKIE)?.value;
   const handshake = spotifyHandshakeSchema.safeParse(raw ? unseal(raw) : null);
-  const returnTo = handshake.success ? handshake.data.returnTo : "/";
   const response = NextResponse.redirect(
-    origin() + returnTo + "?spotify=error",
+    origin() + connectedAccountsPath + "?spotify=error",
     303,
   );
   response.headers.set("Cache-Control", "no-store");
@@ -35,11 +36,16 @@ export async function GET(req: NextRequest) {
     )
       return response;
     if (req.nextUrl.searchParams.get("error") === "access_denied") {
-      response.headers.set("Location", origin() + returnTo + "?spotify=denied");
+      response.headers.set(
+        "Location",
+        origin() + connectedAccountsPath + "?spotify=denied",
+      );
       return response;
     }
     const code = req.nextUrl.searchParams.get("code");
     if (!code || code.length > 8192 || req.nextUrl.searchParams.has("error"))
+      return response;
+    if (!canConnectSpotify(req.cookies.get("mdj_session")?.value))
       return response;
     const token = await exchangeSpotifyCode(code);
     const displayName = await spotifyDisplayName(token.accessToken);
@@ -52,7 +58,7 @@ export async function GET(req: NextRequest) {
     );
     response.headers.set(
       "Location",
-      origin() + returnTo + "?spotify=connected",
+      origin() + connectedAccountsPath + "?spotify=connected",
     );
     return response;
   } catch {

@@ -168,6 +168,7 @@ try {
       fullPage: true,
     });
     await page.getByLabel("Settings", { exact: true }).tap();
+    await page.getByRole("link", { name: "Connected Accounts" }).tap();
     await fits(`settings ${viewport.width}`);
     const disconnect = page.getByRole("button", {
       name: "Disconnect Discogs",
@@ -179,9 +180,9 @@ try {
     await page.getByRole("heading", { name: "Backspin", exact: true }).tap();
     await expect(disconnect).toBeHidden();
     await page.getByLabel("Settings", { exact: true }).tap();
-    await page.keyboard.press("Escape");
-    await expect(disconnect).toBeHidden();
-    await expect(page.getByLabel("Settings", { exact: true })).toBeFocused();
+    await expect(
+      page.getByRole("heading", { name: "Settings", exact: true }),
+    ).toBeVisible();
     await page.goto(baseURL + "/collection");
     await expect(page.getByText(/Last updated/)).toBeVisible();
     await fits(`collection ${viewport.width}`);

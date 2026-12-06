@@ -1,36 +1,34 @@
+import {
+  CollectionSourceProvider,
+  PublicCollectionSource,
+} from "../collection/collection-source";
+import { CatalogPreferenceProvider } from "../explore/catalog-preference";
 import styles from "../page.module.css";
 import {
   ArrowUpRightIcon,
   PathIcon,
+  GearSixIcon,
   AlienIcon,
   VinylRecordIcon,
 } from "@phosphor-icons/react/ssr";
-import { PublicCollectionSource } from "../collection/collection-source";
-import { PublicCollectionForm } from "./public-collection-form";
 import { collectionAccess } from "../../lib/session";
+import { PublicCollectionForm } from "./public-collection-form";
 import Link from "next/link";
 import { BrandMark } from "./brand-mark";
 import interaction from "./interaction.module.css";
-import { SettingsMenu } from "./settings-menu";
-import { spotifySession } from "../../lib/spotify-session";
-import { spotifyConfiguration } from "../../lib/spotify";
 export async function AppShell({
   children,
   active,
-  discogsResult,
   publicCollectionResult,
   tagline = "Less time choosing, more time listening.",
-  spotifyResult,
 }: {
   children: React.ReactNode;
-  active: "discover" | "collection" | "spotify";
-  discogsResult?: string;
+  active: "discover" | "collection" | "explore" | "settings";
   publicCollectionResult?: string;
   tagline?: string;
-  spotifyResult?: string;
 }) {
   const s = await collectionAccess();
-  const spotify = await spotifySession();
+
   const configured = !!(
     process.env.DISCOGS_CONSUMER_KEY &&
     process.env.DISCOGS_CONSUMER_SECRET &&
@@ -72,31 +70,31 @@ export async function AppShell({
           </Link>
           <Link
             className={interaction.navigation}
-            href="/spotify"
-            aria-current={active === "spotify" ? "page" : undefined}
+            href="/explore"
+            aria-current={active === "explore" ? "page" : undefined}
           >
             <PathIcon size={19} aria-hidden="true" />
             Explore
           </Link>
         </nav>
-        <SettingsMenu
-          discogsUsername={s?.token ? s.username : null}
-          publicUsername={s && !s.token ? s.username : undefined}
-          publicCollectionResult={publicCollectionResult}
-          discogsConfigured={configured}
-          spotifyDisplayName={spotify?.displayName ?? null}
-          spotifyConfigured={!!spotifyConfiguration()}
-          discogsResult={discogsResult}
-          spotifyResult={spotifyResult}
-          returnTo={active === "discover" ? "/" : `/${active}`}
-        />
+        <Link
+          href="/settings"
+          aria-label="Settings"
+          className={styles.settingsLink}
+        >
+          <GearSixIcon size={20} />
+        </Link>
       </header>
-      {s?.token ? (
-        children
-      ) : s ? (
+      {s?.purpose === "public-collection" ? (
         <PublicCollectionSource key={s.username} username={s.username}>
-          {children}
+          <CatalogPreferenceProvider>{children}</CatalogPreferenceProvider>
         </PublicCollectionSource>
+      ) : s || active === "settings" ? (
+        <CollectionSourceProvider key={s?.userId} account={s?.userId}>
+          <CatalogPreferenceProvider account={s?.userId}>
+            {children}
+          </CatalogPreferenceProvider>
+        </CollectionSourceProvider>
       ) : (
         <section className={styles["welcome"]}>
           <div className={styles["record"]} aria-hidden="true">

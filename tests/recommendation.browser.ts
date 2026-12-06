@@ -418,6 +418,7 @@ try {
   await settings.click();
   await source.fill("tosker");
   await page.getByRole("button", { name: "Load collection" }).click();
+  await page.getByRole("link", { name: "Surprise Me", exact: true }).click();
   await expect(result).toHaveCount(0);
   await expect(drop).toBeEnabled();
   await drop.click();
@@ -450,13 +451,14 @@ try {
   await expect(grid).toContainText("Public collection album");
   await expect(source).toBeHidden();
   await settings.click();
-  await expect(page.getByText("Spinning tosker’s collection")).toBeVisible();
+  await expect(page.getByText("tosker", { exact: true })).toBeVisible();
   await expect(source).toBeHidden();
   await page
     .getByRole("button", { name: "Remove tosker and use my collection" })
     .click();
-  await expect(source).toBeFocused();
+  await expect(source).toBeVisible();
   await expect(source).toHaveValue("");
+  await collectionTab.click();
   await expect(grid).toContainText("Album 1");
   await expect(grid).not.toContainText("Public collection album");
   await settings.click();
@@ -465,6 +467,7 @@ try {
   await settings.click();
   await source.fill("private-fixture");
   await source.press("Enter");
+  await discoverTab.click();
   await expect(
     page
       .getByRole("alert")
@@ -478,7 +481,7 @@ try {
     })
     .click();
   await expect(source).toBeVisible();
-  await settings.click();
+  await discoverTab.click();
   await expect(drop).toBeEnabled();
   await drop.click();
   await expect(result.getByRole("heading")).toHaveText(/^Album [123]$/);

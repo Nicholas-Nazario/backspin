@@ -32,11 +32,11 @@ The **Collection** tab offers:
 
 Collection responses are cached for up to six hours. **Refresh collection** fetches your latest shelf from Discogs. Background refresh keeps the current view in place while the replacement loads; new picks pause until it finishes. Failed refreshes offer a retry. Backspin checks the local Discogs and MusicBrainz snapshots for original years, in that order. Albums absent from both snapshots can use an online Discogs lookup and cache the result.
 
-The Backspin name and Citrus icon return you to Discover. The cog opens Settings, where Discogs and Spotify have separate connection status and connect/disconnect controls. Settings closes on an outside tap or Escape.
+The cog opens Settings. In **Connected Accounts**, connect Discogs and enter your ListenBrainz username. Open **Explore** and choose **Find my picks** to find records in your collection based on your recent public listens. The source album covers come from Cover Art Archive when a MusicBrainz match is available. Owned records retain their Discogs pressing artwork.
 
 ## Optional Spotify connection
 
-Connect Spotify in Settings, then open the **Explore** tab and choose **Find my picks** to see recommended albums from your Discogs collection. Open **Original release years** and choose **Resolve missing years** to check Discogs for missing original release years. Explore shows five recommendations to start. Choose **Show all matches** to reveal the rest. Albums you played and already own appear under **Already On Your Shelf**. If you connected before this feature was added, disconnect and reconnect to grant recent-play access.
+Spotify is optional for account display. Explore uses ListenBrainz and works with both Spotify credentials unset.
 
 Spotify setup requires a developer app, registered callback URLs, and app credentials. Follow the [Spotify setup guide](docs/SPOTIFY.md) for dashboard steps, development-mode user limits, local `127.0.0.1` URLs, and production configuration. The app serves its [privacy and connection details](https://backspin.fly.dev/privacy) at `/privacy` once this integration is deployed.
 
@@ -119,6 +119,6 @@ The hosted app is [backspin.fly.dev](https://backspin.fly.dev). The repository i
 
 Maintainers can publish the latest Discogs catalog with `npm run refresh:discogs-masters` and deploy to Fly with the newest published snapshot using `npm run deploy:discogs-masters`. See the [Discogs snapshot guide](docs/DEVELOPMENT.md#discogs-masters-snapshot) for setup and date overrides.
 
-Backspin helps you choose a record; it does not play audio or save listening history. Explore picks stay in memory when you switch app tabs. Other picks and discovery filters last for the current page visit. Mood hints use catalog metadata, not audio analysis or a learned recommendation model. Spotify picks use recent plays to match artists and albums, then use Discogs styles and original release years to find related records. Explore searches the local masters snapshot first, with live Discogs search available for albums it cannot find there.
+Backspin helps you choose a record; it does not play audio or save listening history. Explore keeps results in memory for the current page visit. Other picks and discovery filters last for the current page visit. Mood hints use catalog metadata, not audio analysis or a learned recommendation model. Explore picks use ListenBrainz listens to match artists and albums, then use Discogs styles and original release years to find related records. Explore searches the local masters snapshot first, with live Discogs search available for albums it cannot find there.
 
 The older multi-album set builder and illustrated listening room remain in the repository as legacy code, outside the current Discover and Collection experience.

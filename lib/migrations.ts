@@ -20,6 +20,10 @@ const migrations = [
       PRIMARY KEY (user_id, work_key)
     );`,
   },
+  {
+    version: 5,
+    sql: "CREATE TABLE listening_accounts(user_id INTEGER PRIMARY KEY, username TEXT NOT NULL);",
+  },
 ];
 export function migrate(db: Database.Database) {
   db.exec(

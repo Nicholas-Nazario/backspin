@@ -63,7 +63,7 @@ export function addMusicBrainzReasons(picks: RecentPick[]) {
         const source = unifiedCatalogAlbum({
           title: play.album,
           artists: play.artists,
-          spotifyAlbumId: play.albumId,
+          releaseGroupId: play.releaseGroupId,
         }).musicBrainz;
         genres = new Set(source?.genres.map(({ name }) => genreKey(name)));
         sources.set(play.albumId, genres);

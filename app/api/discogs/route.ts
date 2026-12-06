@@ -4,11 +4,6 @@ import {
   collectionPath,
   isDiscogsCollectionUsername,
 } from "../../../lib/discogs-collection";
-import { clearSpotifyPicks } from "../../../lib/spotify-picks-cache";
-import {
-  spotifyConnectionScope,
-  spotifySession,
-} from "../../../lib/spotify-session";
 import { collectionAccess } from "../../../lib/session";
 import { accountJson } from "../../../lib/discogs-cache";
 import { discogsRelease } from "../../../lib/discogs-release";
@@ -57,8 +52,6 @@ export async function GET(req: Request) {
   try {
     if (startCollectionRefresh) {
       clearCollectionPages(username, s.token);
-      const spotify = await spotifySession();
-      if (spotify) clearSpotifyPicks(spotifyConnectionScope(s, spotify).key);
     }
     const isCollection = kind === "collection" || kind === "folders";
     const result =

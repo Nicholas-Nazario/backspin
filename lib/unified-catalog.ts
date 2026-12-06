@@ -7,6 +7,7 @@ type AlbumIdentity = {
   artists: string[];
   discogsMasterId?: number;
   spotifyAlbumId?: string;
+  releaseGroupId?: string;
 };
 
 export function unifiedCatalogAlbum(

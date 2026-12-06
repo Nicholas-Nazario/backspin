@@ -15,7 +15,7 @@ import { sharedGenreLabels } from "./genre-labels";
 import { addMusicBrainzReasons } from "./explore-musicbrainz-reasons";
 import { unifiedCatalogAlbum } from "./unified-catalog";
 
-export async function spotifyRecommendations(
+export async function listeningRecommendations(
   entries: Entry[],
   plays: RecentPlay[],
   years: YearContext,
@@ -34,7 +34,7 @@ export async function spotifyRecommendations(
       ? unifiedCatalogAlbum({
           title: play.album,
           artists: play.artists,
-          spotifyAlbumId: play.albumId,
+          releaseGroupId: play.releaseGroupId,
         })
       : undefined;
     let album: CatalogAlbum | null = null;

@@ -9,7 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import type { spotifyRecommendations } from "../../lib/spotify-recommendations";
+import type { listeningRecommendations } from "../../lib/listening-recommendations";
 import { originalYear } from "../../lib/collection";
 import {
   CollectionFeedback,
@@ -23,11 +23,13 @@ import { useMasterYears } from "../collection/use-master-years";
 import { useTypedText } from "../components/use-typed-text";
 import { useCatalogPreference } from "./catalog-preference";
 import { ExploreHelp } from "./explore-help";
-import { SpotifyResults } from "./spotify-results";
-import styles from "./spotify-picks.module.css";
+import { ExploreResults } from "./explore-results";
+import styles from "./explore-picks.module.css";
 import interaction from "../components/interaction.module.css";
 
-type Results = Awaited<ReturnType<typeof spotifyRecommendations>>;
+type Results = Awaited<ReturnType<typeof listeningRecommendations>> & {
+  newestListen: string | null;
+};
 
 type Ready = { phase: "ready"; results: Results; yearProgress: number };
 
@@ -37,65 +39,24 @@ type Status =
   | { phase: "error"; message: string; previous: Ready | null }
   | Ready;
 
-type Connection = { key: string; expires: number };
-
-// Keep one completed result in browser memory across navigation.
-let savedPicks:
-  | {
-      key: string;
-      username: string;
-      fetchCatalogOnline: boolean;
-      results: Results;
-    }
-  | undefined;
-
-export function SpotifyPicks({
-  connection,
-}: {
-  connection: Connection | null;
-}) {
+export function ExplorePicks() {
   const source = useCollectionSource();
   return (
-    <SpotifyCollectionPicks
+    <ListeningCollectionPicks
       key={source?.revision}
-      connection={connection}
       username={source?.username}
     />
   );
 }
-
-function SpotifyCollectionPicks({
-  connection,
+function ListeningCollectionPicks({
   username,
 }: {
-  connection: Connection | null;
   username: string | undefined;
 }) {
   const { fetchCatalogOnline } = useCatalogPreference();
   const collection = useCollection(username);
   const lookup = useMasterYears(collection.entries, collection.loading);
   const [status, setStatus] = useState<Status>({ phase: "idle" });
-  const restoredPicks = useRef(false);
-  useEffect(() => {
-    if (username === undefined || restoredPicks.current) return;
-    restoredPicks.current = true;
-    if (
-      savedPicks?.key !== connection?.key ||
-      savedPicks?.username !== username
-    ) {
-      savedPicks = undefined;
-    } else if (
-      connection &&
-      connection.expires > Date.now() &&
-      savedPicks?.fetchCatalogOnline === fetchCatalogOnline
-    ) {
-      setStatus({
-        phase: "ready",
-        results: savedPicks.results,
-        yearProgress: 0,
-      });
-    }
-  }, [connection, fetchCatalogOnline, username]);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
 
@@ -123,7 +84,7 @@ function SpotifyCollectionPicks({
       });
       if (refresh) params.set("refresh", "1");
       if (username) params.set("username", username);
-      const response = await apiFetch(`/api/spotify/recent?${params}`, {
+      const response = await apiFetch(`/api/listening/recent?${params}`, {
         method: "POST",
         cache: "no-store",
         signal: controller.signal,
@@ -131,13 +92,6 @@ function SpotifyCollectionPicks({
       const data = await response.json();
       if (controller.signal.aborted) return;
       if (response.ok) {
-        if (connection && connection.expires > Date.now())
-          savedPicks = {
-            key: connection.key,
-            username,
-            fetchCatalogOnline,
-            results: data,
-          };
         setStatus({
           phase: "ready",
           results: data,
@@ -167,7 +121,7 @@ function SpotifyCollectionPicks({
 
   return (
     <section
-      className={styles.spotifyPicks}
+      className={styles.explorePicks}
       data-results={!!results}
       aria-labelledby="explore-title"
     >
@@ -199,7 +153,7 @@ function SpotifyCollectionPicks({
           <Feedback>
             {username
               ? "This public collection is empty."
-              : "Add records to your Discogs collection to get Spotify picks."}
+              : "Add records to your Discogs collection to get picks."}
           </Feedback>
         )}
       {!results && (
@@ -226,7 +180,7 @@ function SpotifyCollectionPicks({
                 type="button"
                 disabled={!canPick || picksLoading}
                 aria-busy={picksLoading || undefined}
-                aria-label="Find my picks from recent Spotify plays"
+                aria-label="Find my picks from recent listens"
                 onClick={() => load()}
               >
                 Find my picks
@@ -275,6 +229,14 @@ function SpotifyCollectionPicks({
             </button>
           </Feedback>
         )}
+        {results?.newestListen && (
+          <p>
+            Latest listen received ·{" "}
+            <time dateTime={results.newestListen}>
+              {new Date(results.newestListen).toLocaleString()}
+            </time>
+          </p>
+        )}
         {results?.warning && (
           <Feedback tone="warning">{results.warning}</Feedback>
         )}
@@ -282,11 +244,11 @@ function SpotifyCollectionPicks({
           <Feedback>
             {results.hasRecentPlays
               ? "No strong matches in this collection."
-              : "Spotify returned no recent plays."}{" "}
+              : "No recent album listens to match. Imported plays can take several minutes or longer to appear."}{" "}
             <Link href="/">Try Surprise Me</Link>.
           </Feedback>
         )}
-        {results && <SpotifyResults {...results} username={username} />}
+        {results && <ExploreResults {...results} username={username} />}
       </div>
       {!collection.error && collection.entries.length > 0 && (
         <details className={styles.yearLookup}>
