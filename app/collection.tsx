@@ -15,6 +15,7 @@ import interaction from "./components/interaction.module.css";
 import styles from "./collection/collection.module.css";
 type CollectionProps = {
   blockedKeys?: string[];
+  canBlock?: boolean;
   mode?: "sets" | "collection";
 };
 
@@ -32,6 +33,7 @@ export default function Collection(props: CollectionProps) {
 function CollectionExplorer({
   mode = "collection",
   blockedKeys = [],
+  canBlock = true,
   username,
 }: CollectionProps & { username: string | undefined }) {
   const collection = useCollection(username);
@@ -196,6 +198,7 @@ function CollectionExplorer({
           <div className={styles["grid"]} data-testid="record-grid">
             {groups.slice(0, limit).map((group) => (
               <RecordCard
+                canBlock={canBlock}
                 key={
                   filters.group
                     ? "g" +

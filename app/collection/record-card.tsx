@@ -34,12 +34,14 @@ export function Cover({
 export function RecordCard({
   group,
   blocked,
+  canBlock,
   year,
   onOpen,
   onGenre,
 }: {
   group: Entry[];
   blocked: boolean;
+  canBlock: boolean;
   year: number | null;
   onOpen: (group: Entry[], trigger: HTMLElement) => void;
   onGenre: (genre: string) => void;
@@ -56,11 +58,13 @@ export function RecordCard({
         >
           <Cover entry={e} />
         </button>
-        <BlockAlbumButton
-          albumKey={workKey(e)}
-          title={b.title}
-          blocked={blocked}
-        />
+        {canBlock && (
+          <BlockAlbumButton
+            albumKey={workKey(e)}
+            title={b.title}
+            blocked={blocked}
+          />
+        )}
       </div>
       <h3>
         <button

@@ -32,21 +32,26 @@ export async function request(
       secret = process.env.DISCOGS_CONSUMER_SECRET;
     if (!key || !secret)
       throw new Error("Discogs application is not configured");
-    const oauth = new OAuth({
-      consumer: { key, secret },
-      signature_method: "HMAC-SHA1",
-      hash_function: (base, key) =>
-        createHmac("sha1", key).update(base).digest("base64"),
-    });
     const url = new URL("https://api.discogs.com" + path);
     // oauth-1.0a decodes percent escapes but treats a raw plus as a literal plus.
     const query = url.search.replaceAll("+", "%20");
     const requestUrl = url.origin + url.pathname + query;
-    const signed = oauth.authorize(
-      { url: requestUrl, method, data: extra },
-      token,
-    );
-    const auth = oauth.toHeader({ ...signed, ...extra });
+    // Discogs accepts application credentials for public reads. OAuth
+    // signatures are used for account requests and the token handshake.
+    let auth = { Authorization: `Discogs key=${key}, secret=${secret}` };
+    if (token || method !== "GET") {
+      const oauth = new OAuth({
+        consumer: { key, secret },
+        signature_method: "HMAC-SHA1",
+        hash_function: (base, key) =>
+          createHmac("sha1", key).update(base).digest("base64"),
+      });
+      const signed = oauth.authorize(
+        { url: requestUrl, method, data: extra },
+        token,
+      );
+      auth = oauth.toHeader({ ...signed, ...extra });
+    }
     const timeout = AbortSignal.timeout(20000);
     const response = await apiFetch(
       requestUrl,

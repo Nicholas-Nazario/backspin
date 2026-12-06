@@ -12,7 +12,11 @@ const releaseDetails = z.object({
 
 const releases = createCatalogCache<z.infer<typeof releaseDetails>>();
 
-export function discogsRelease(id: string, token: Token, signal: AbortSignal) {
+export function discogsRelease(
+  id: string,
+  token: Token | undefined,
+  signal: AbortSignal,
+) {
   signal.throwIfAborted();
   return releases.load(id, async () => {
     const response = await request(

@@ -52,7 +52,7 @@ function debugCatalogOutcome(
 export async function findDiscogsAlbum(
   title: string,
   artists: string[],
-  token: Token,
+  token: Token | undefined,
   signal: AbortSignal,
   fetcher: typeof fetch = fetch,
   {

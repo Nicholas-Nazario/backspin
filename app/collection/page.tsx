@@ -16,7 +16,7 @@ export default async function CollectionPage({
     : [];
   return (
     <AppShell active="collection" spotifyResult={spotify}>
-      <Collection blockedKeys={blockedKeys} />
+      <Collection blockedKeys={blockedKeys} canBlock={!!account} />
     </AppShell>
   );
 }

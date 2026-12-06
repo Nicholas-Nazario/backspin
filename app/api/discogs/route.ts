@@ -9,21 +9,23 @@ import {
   spotifyConnectionScope,
   spotifySession,
 } from "../../../lib/spotify-session";
-import { session } from "../../../lib/session";
+import { collectionAccess } from "../../../lib/session";
 import { accountJson } from "../../../lib/discogs-cache";
 import { discogsRelease } from "../../../lib/discogs-release";
 import { UpstreamError } from "../../../lib/discogs";
 const headers = { "Cache-Control": "private, no-store", Vary: "Cookie" };
 export async function GET(req: Request) {
-  const s = await session();
+  const s = await collectionAccess();
   if (!s)
     return Response.json(
-      { error: "Connect your Discogs account." },
+      { error: "Connect Discogs or choose a public collection." },
       { status: 401, headers },
     );
   const q = new URL(req.url).searchParams;
   const kind = q.get("kind") || "collection";
   const collectionUsername = q.get("username");
+  const usesPublicCollection =
+    kind === "collection" && (!s.token || collectionUsername !== null);
   if (
     collectionUsername !== null &&
     (kind !== "collection" || !isDiscogsCollectionUsername(collectionUsername))
@@ -33,9 +35,11 @@ export async function GET(req: Request) {
       { status: 400, headers },
     );
   const refresh = q.get("refresh") === "1";
+  const username =
+    s.token && collectionUsername ? collectionUsername : s.username;
   let startCollectionRefresh = false;
   let path: string;
-  if (kind === "identity") path = "/oauth/identity";
+  if (kind === "identity" && s.token) path = "/oauth/identity";
   else if (kind === "folders") path = collectionFoldersPath(s.username);
   else if (kind === "release" && /^\d+$/.test(q.get("id") || ""))
     path = "/releases/" + q.get("id");
@@ -43,7 +47,7 @@ export async function GET(req: Request) {
     const page = Number(q.get("page") || 1);
     if (!Number.isInteger(page) || page < 1 || page > 100000)
       return Response.json({ error: "Invalid page" }, { status: 400, headers });
-    path = collectionPath(collectionUsername ?? s.username, page);
+    path = collectionPath(username, page);
     startCollectionRefresh = refresh && page === 1;
   } else
     return Response.json(
@@ -52,7 +56,7 @@ export async function GET(req: Request) {
     );
   try {
     if (startCollectionRefresh) {
-      clearCollectionPages(collectionUsername ?? s.username, s.token);
+      clearCollectionPages(username, s.token);
       const spotify = await spotifySession();
       if (spotify) clearSpotifyPicks(spotifyConnectionScope(s, spotify).key);
     }
@@ -79,9 +83,9 @@ export async function GET(req: Request) {
         error:
           status === 429
             ? "Discogs is rate limiting requests. Please retry shortly."
-            : status === 401
+            : status === 401 && s.token
               ? "Discogs authorization expired. Reconnect your account."
-              : collectionUsername && (status === 403 || status === 404)
+              : usesPublicCollection && (status === 403 || status === 404)
                 ? "Discogs couldn’t find a public collection for this username."
                 : status === 403
                   ? "Discogs denied access to this resource."
@@ -92,7 +96,7 @@ export async function GET(req: Request) {
         status:
           status === 429 ||
           status === 401 ||
-          (collectionUsername && (status === 403 || status === 404))
+          (usesPublicCollection && (status === 403 || status === 404))
             ? status
             : 502,
         headers: {

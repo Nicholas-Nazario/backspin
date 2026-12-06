@@ -4,6 +4,7 @@ import { oauthToken, request } from "../../../../lib/discogs";
 import {
   cookieOptions,
   origin,
+  publicCollectionCookie,
   seal,
   unseal,
   handshakeSchema,
@@ -36,6 +37,10 @@ export async function GET(req: Request) {
       .object({ id: z.number(), username: z.string().min(1) })
       .parse(await (await request("/oauth/identity", token)).json());
     response.headers.set("Location", origin() + "/?discogs=connected");
+    response.cookies.set(publicCollectionCookie, "", {
+      ...cookieOptions,
+      maxAge: 0,
+    });
     response.cookies.set(
       "mdj_session",
       seal({

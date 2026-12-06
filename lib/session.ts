@@ -12,6 +12,40 @@ export const sessionSchema = z.object({
   userId: z.number(),
   expires: z.number(),
 });
+export const publicCollectionCookie = "backspin_public_collection";
+export const publicCollectionSchema = z.object({
+  purpose: z.literal("public-collection"),
+  username: z.string().min(1).max(64),
+  expires: z.number(),
+});
+export type CollectionAccess =
+  | Session
+  | (z.infer<typeof publicCollectionSchema> & {
+      token?: undefined;
+      userId?: undefined;
+    });
+
+export async function collectionAccess(): Promise<CollectionAccess | null> {
+  const jar = await cookies();
+  return readCollectionAccess(
+    jar.get("mdj_session")?.value,
+    jar.get(publicCollectionCookie)?.value,
+  );
+}
+
+export function readCollectionAccess(
+  accountCookie: string | undefined,
+  publicCookie: string | undefined,
+): CollectionAccess | null {
+  const account = readDiscogsSession(accountCookie);
+  if (account) return account;
+  const result = publicCollectionSchema.safeParse(
+    publicCookie ? unseal(publicCookie) : null,
+  );
+  return result.success && result.data.expires > Date.now()
+    ? result.data
+    : null;
+}
 export const handshakeSchema = z.object({
   purpose: z.literal("handshake"),
   token: credential,
