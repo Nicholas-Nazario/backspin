@@ -112,7 +112,7 @@ function ShopPicks({
   mode: ShopMode;
 }) {
   const { statuses, load, stop } = useShopPicks(username, connected);
-  const [maxPrice, setMaxPrice] = useState("");
+  const [maxPrice, setMaxPrice] = useState("30");
   const [palette] = useState(shuffleStickerColors);
   const status = statuses[mode];
   const stamped = useRef(new Set<ShopMode>());
