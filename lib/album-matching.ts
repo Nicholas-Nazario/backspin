@@ -35,3 +35,30 @@ export function artistKeys(artists: string[]) {
     (artist) => artist && artist !== "various" && artist !== "various artists",
   );
 }
+
+export function matchesDiscogsAlbumTitle(
+  creditedTitle: string,
+  title: string,
+  artists: string[],
+) {
+  const candidate = creditedDiscogsAlbumTitle(creditedTitle, artists);
+  return (
+    candidate !== undefined &&
+    normalize(albumTitle(candidate)) === normalize(albumTitle(title))
+  );
+}
+
+export function creditedDiscogsAlbumTitle(
+  creditedTitle: string,
+  artists: string[],
+) {
+  const expectedCredit = artistKey(artists.join(" "));
+  const parts = creditedTitle.split(" - ");
+  const index = parts
+    .slice(1)
+    .findIndex(
+      (_, index) =>
+        artistKey(parts.slice(0, index + 1).join(" - ")) === expectedCredit,
+    );
+  if (index !== -1) return parts.slice(index + 1).join(" - ");
+}

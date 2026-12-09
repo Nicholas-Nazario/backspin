@@ -118,7 +118,7 @@
   grid-column: 2;
   grid-row: 1;
   display: grid;
-  grid-template-columns: repeat(3, auto);
+  grid-template-columns: repeat(4, auto);
   gap: 4px;
   padding: 4px;
   border: 1px solid var(--color-border);
@@ -144,7 +144,7 @@
 .navigation svg {
   flex-shrink: 0;
 }
-@media (max-width: 800px) {
+@media (max-width: 920px) {
   .header {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -173,7 +173,7 @@
   }
 
   .navigation {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .navigation a {

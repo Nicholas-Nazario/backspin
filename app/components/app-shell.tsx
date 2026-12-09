@@ -7,6 +7,7 @@ import styles from "../page.module.css";
 import {
   ArrowUpRightIcon,
   PathIcon,
+  ShoppingBagIcon,
   AlienIcon,
   VinylRecordIcon,
 } from "@phosphor-icons/react/ssr";
@@ -29,7 +30,7 @@ export async function AppShell({
   tagline = "Less time choosing, more time listening.",
 }: {
   children: React.ReactNode;
-  active: "discover" | "collection" | "explore";
+  active: "discover" | "collection" | "explore" | "shop";
   publicCollectionResult?: string;
   settingsSection?: string;
   settingsResults?: SettingsResults;
@@ -83,6 +84,14 @@ export async function AppShell({
           >
             <PathIcon size={19} aria-hidden="true" />
             Explore
+          </Link>
+          <Link
+            className={interaction.navigation}
+            href="/shop"
+            aria-current={active === "shop" ? "page" : undefined}
+          >
+            <ShoppingBagIcon size={19} aria-hidden="true" />
+            Shop
           </Link>
         </nav>
         <SettingsPanel initialSection={settingsSection}>

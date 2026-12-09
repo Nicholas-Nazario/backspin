@@ -1,0 +1,100 @@
+.shop {
+  width: min(100%, 540px);
+  margin: 16px auto 0;
+  text-align: center;
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-block-end: 16px;
+}
+
+.heading h2 {
+  font: 550 var(--type-page) / 1.15 var(--heading-face);
+  margin: 0;
+}
+
+.priceFilter {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  margin-block: 0 16px;
+}
+
+.priceFilter input {
+  width: 94px;
+  min-height: 44px;
+}
+
+.priceFilter span {
+  color: var(--color-muted);
+  font-size: var(--type-support);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-block: 16px;
+}
+
+.connect {
+  composes: filled from "../components/interaction.module.css";
+  display: inline-flex;
+  align-items: center;
+  margin-block: 16px;
+  padding-inline: 16px;
+  text-decoration: none;
+}
+
+.attribution,
+.reason {
+  color: var(--color-muted);
+  font-size: var(--type-support);
+}
+
+.picks {
+  display: grid;
+  gap: 20px;
+  padding: 0;
+  list-style: none;
+}
+
+.pick {
+  composes: row from "../components/album-result.module.css";
+}
+
+.album h4 {
+  margin: 8px 0 0;
+}
+
+.album p,
+.details p {
+  margin: 0;
+}
+
+.details {
+  display: grid;
+  gap: 8px;
+}
+
+.findCopy {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 4px;
+}
+
+.findCopy svg {
+  flex-shrink: 0;
+}
+
+@media (max-width: 420px) {
+  .album {
+    width: min(100%, 170px);
+  }
+}

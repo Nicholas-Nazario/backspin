@@ -1,0 +1,35 @@
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.heading h3 {
+  font: 550 var(--type-section) / 1.25 var(--heading-face);
+  margin: 0;
+}
+
+.dialog {
+  width: min(480px, calc(100% - 32px));
+  border: 1px solid var(--color-border);
+  border-radius: 18px;
+  padding: 16px 20px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  text-align: left;
+}
+
+.dialog::backdrop {
+  background: var(--overlay-scrim);
+}
+
+.dialog h4 {
+  margin: 20px 0 8px;
+}
+
+.dialog ul {
+  display: grid;
+  gap: 8px;
+  padding-left: 20px;
+}

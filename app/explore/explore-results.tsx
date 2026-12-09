@@ -12,14 +12,15 @@ import {
 } from "../../lib/explore-ranking";
 import { sharedGenreLabels } from "../../lib/genre-labels";
 import { Cover } from "../collection/record-card";
+import { SegmentedControl } from "../components/segmented-control";
 import interaction from "../components/interaction.module.css";
 import styles from "./explore-picks.module.css";
 
-const exploreModes = {
-  close: "Stay close",
-  branch: "Branch out",
-  further: "Go further",
-} as const;
+const exploreModes = [
+  { value: "close", label: "Stay close" },
+  { value: "branch", label: "Branch out" },
+  { value: "further", label: "Go further" },
+] as const;
 const sourcesPerPage = 3;
 
 export function ExploreResults({
@@ -32,7 +33,6 @@ export function ExploreResults({
   username: string;
 }) {
   const [mode, setMode] = useState<ExploreMode>("branch");
-  const modeId = useId();
   return (
     <>
       {recommended.length > 0 && (
@@ -44,22 +44,12 @@ export function ExploreResults({
           }
           picks={rankExplorePicks(recommended, mode)}
           controls={
-            <fieldset className={styles.exploreModes}>
-              <legend className={styles.loadingAnnouncement}>
-                How far should picks stray?
-              </legend>
-              {Object.entries(exploreModes).map(([value, label]) => (
-                <label key={value}>
-                  <input
-                    type="radio"
-                    name={modeId}
-                    checked={mode === value}
-                    onChange={() => setMode(value as ExploreMode)}
-                  />
-                  <span>{label}</span>
-                </label>
-              ))}
-            </fieldset>
+            <SegmentedControl<ExploreMode>
+              label="How far should picks stray?"
+              options={exploreModes}
+              value={mode}
+              onChange={setMode}
+            />
           }
           renderPick={(pick) => <ShelfConnection key={mode} pick={pick} />}
         />
