@@ -11,7 +11,11 @@ import {
 import type { YearContext } from "./recommendation";
 import { musicBrainzSnapshotDate } from "./musicbrainz-index";
 import { genrePrevalence } from "./genre-prevalence";
-import { sharedGenreLabels } from "./genre-labels";
+import {
+  genreLabelKey,
+  prevalenceTier,
+  sharedGenreLabels,
+} from "./genre-labels";
 import { addMusicBrainzReasons } from "./explore-musicbrainz-reasons";
 import { unifiedCatalogAlbum } from "./unified-catalog";
 
@@ -114,6 +118,13 @@ export async function listeningRecommendations(
           ...pick,
           matches: pick.matches.map((match) => ({
             ...match,
+            styleTier: match.sharedStyles.length
+              ? Math.min(
+                  ...match.sharedStyles.map((style) =>
+                    prevalenceTier(genreLabelKey(style), prevalence),
+                  ),
+                )
+              : undefined,
             genreLabels: sharedGenreLabels(
               match.sharedStyles,
               match.musicBrainzGenres ?? [],

@@ -206,6 +206,9 @@ try {
   await expect(
     helpDialog.getByText("Shared genre and era.", { exact: true }),
   ).toBeVisible();
+  await expect(helpDialog.getByText("Branch out.", { exact: true })).toBeVisible();
+  await helpDialog.getByText("Scoring weights", { exact: true }).click();
+  await expect(helpDialog.getByText(/costs 0.16 points/)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(helpDialog).toBeHidden();
   await expect(exploreHelp).toBeFocused();
@@ -295,6 +298,26 @@ try {
         refreshControl.height / 2,
     ) < 1,
   );
+
+  const branch = recommended.getByRole("radio", { name: "Branch out" });
+  await expect(branch).toBeChecked();
+  await page.setViewportSize({ width: 320, height: 844 });
+  const dial = recommended.getByRole("group", {
+    name: "How far should picks stray?",
+  });
+  const dialBounds = await dial.boundingBox();
+  assert.ok(dialBounds && dialBounds.x >= 0 && dialBounds.x + dialBounds.width <= 320);
+  await branch.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(recommended.getByRole("radio", { name: "Go further" })).toBeChecked();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await recommended.getByRole("radio", { name: "Stay close" }).check();
+  await expect(shelf.getByRole("article")).toHaveCount(2);
+  await recommended.getByRole("radio", { name: "Go further" }).check();
+  await expect(recommended.getByRole("article")).toHaveCount(5);
+  await branch.check();
+  assert.equal(pickRequests, 1);
+  assert.equal(browserCatalogRequests, 0);
 
   const supported = recommended.getByRole("article", {
     name: "Why we picked Both Styles",

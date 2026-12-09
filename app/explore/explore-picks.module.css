@@ -2,6 +2,7 @@
   width: min(100%, 540px);
   margin: 16px auto 0;
   text-align: center;
+  container-type: inline-size;
 }
 
 .explorePicks[data-results="true"] {
@@ -9,18 +10,58 @@
 }
 
 .explorePicks[data-results="true"] .exploreHeader {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 8px;
+  margin-block-end: 12px;
+}
+
+.explorePicks[data-results="true"] .exploreHeading {
+  grid-column: 2;
 }
 
 .refreshPicks {
+  grid-column: 3;
+  justify-self: end;
   display: inline-flex;
   align-items: center;
   gap: 6px;
   padding-inline: 10px;
+  white-space: nowrap;
+}
+
+.refreshLabel {
+  display: grid;
+}
+
+.refreshLabel > span {
+  grid-area: 1 / 1;
+}
+
+.refreshLabel > span[aria-hidden="true"] {
+  visibility: hidden;
+}
+
+@container (max-width: 440px) {
+  .refreshPicks {
+    justify-content: center;
+    width: 44px;
+    padding: 0;
+  }
+
+  .refreshLabel {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.newestListen {
+  margin: 0 0 18px;
+  color: var(--color-muted);
+  font-size: 0.875rem;
 }
 
 .pickStage {
@@ -312,12 +353,62 @@
 
 .matchSection h3 {
   margin: 0 0 12px;
-  text-align: left;
+}
+
+.exploreModes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: fit-content;
+  gap: 3px;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  margin: 0 auto 16px;
+  padding: 3px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-border);
+}
+
+.exploreModes label {
+  position: relative;
+  cursor: pointer;
+}
+
+.exploreModes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.exploreModes label span {
+  display: grid;
+  min-height: 44px;
+  place-items: center;
+  padding-inline: clamp(8px, 2vw, 18px);
+  border-radius: 21px;
+  color: var(--color-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.exploreModes input:checked + span {
+  background: var(--color-ink);
+  color: var(--color-surface);
+}
+
+.exploreModes input:focus-visible + span {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
 }
 
 .matchSubtitle {
   margin: 0;
-  text-align: left;
 }
 
 .shelfList {
@@ -558,12 +649,22 @@
   background: var(--overlay-scrim);
 }
 
+.exploreHelp h4 {
+  margin: 20px 0 8px;
+}
+
+.exploreHelpDetails {
+  padding-block: 12px;
+  border-block: 1px solid var(--color-border);
+}
+
+.exploreHelpDetails summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+
 .exploreHelp ul {
   display: grid;
   gap: 8px;
   padding-left: 20px;
-}
-
-.pickRefreshStatus {
-  min-block-size: 1.5rem;
 }

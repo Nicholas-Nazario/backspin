@@ -72,6 +72,60 @@ export function ExploreHelp() {
           releases can lift a pick. Albums you played that are also in the
           collection appear in their own section.
         </p>
+        <h4>How far should picks stray?</h4>
+        <ul>
+          <li>
+            <strong>Stay close.</strong> Start with the strongest connections to
+            your recent plays.
+          </li>
+          <li>
+            <strong>Branch out.</strong> Start with the same top pick, then make
+            room for different artists, supporting albums, styles, and decades
+            in the first five. This is the default.
+          </li>
+          <li>
+            <strong>Go further.</strong> Give more weight to specific shared
+            styles between different artists. The supporting album that provides
+            that connection appears first on the card.
+          </li>
+        </ul>
+        <p>
+          All three levels use the same shelf matches. Changing levels updates
+          the order immediately using the results you already loaded.
+        </p>
+        <details className={styles.exploreHelpDetails}>
+          <summary>Scoring weights</summary>
+          <h4>Stay close</h4>
+          <p>
+            A connection earns 2 points per shared style (up to 6), 1.5 for a
+            shared artist, 1 for a shared genre within {genreMatchYearWindow}{" "}
+            years, and 0.5 for a year gap within that window.
+          </p>
+          <p>
+            A play three days older than the newest play carries half the
+            recency weight. Each of the first two repeat plays adds 10% to that
+            album’s weight. The strongest connection sets the record’s score.
+            Other connections add 10% of their combined score, capped at 20% of
+            the strongest connection.
+          </p>
+          <h4>Branch out</h4>
+          <p>
+            Each position below the top of Stay close costs 0.16 points. For
+            each prior pick in the first five, subtract 2 points for a shared
+            artist, 1 for the same supporting album, 0.75 for a shared style in
+            the supporting evidence, and 0.25 for the same decade. The penalties
+            add up.
+          </p>
+          <h4>Go further</h4>
+          <p>
+            Use the Branch out weights and add a bonus for the most specific
+            shared style across different artists. A style found on under 0.1%
+            of catalog albums earns 2.5 points. From 0.1% to under 1% earns
+            1.75, and 1% or more earns 1. An unknown frequency earns 1.75. Any
+            same-artist supporting match costs 1.5 points. A larger year gap can
+            break a tie.
+          </p>
+        </details>
         <p>
           Shared genres include data from{" "}
           <a href="https://musicbrainz.org/">MusicBrainz</a>, licensed under{" "}

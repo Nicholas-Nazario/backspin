@@ -18,7 +18,7 @@ export type GenrePrevalence = {
   counts: Readonly<Record<string, number>>;
 };
 
-function prevalenceTier(key: string, prevalence: GenrePrevalence) {
+export function prevalenceTier(key: string, prevalence: GenrePrevalence) {
   const count = prevalence.counts[key];
   if (!count || !prevalence.albums) return 1;
   const share = count / prevalence.albums;
