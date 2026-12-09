@@ -14,11 +14,9 @@ import {
 import { useCollection } from "../collection/use-collection";
 import { useMasterYears } from "../collection/use-master-years";
 import { Cover } from "../collection/record-card";
-import {
-  CollectionFeedback,
-  Feedback,
-  LoadingIndicator,
-} from "../components/feedback";
+import { CollectionFeedback, Feedback } from "../components/feedback";
+import feedback from "../components/feedback.module.css";
+import { ShuffleDeck } from "../components/shuffle-deck";
 import { useCollectionSource } from "../collection/collection-source";
 import { NarrowSheet } from "./narrow-sheet";
 import { VinylButton } from "./vinyl-button";
@@ -111,7 +109,10 @@ function RecommendationPicker({
             </div>
             {shuffling && (
               <div className={styles.shuffleArtwork} role="status">
-                <LoadingIndicator>Choosing another record…</LoadingIndicator>
+                <ShuffleDeck size="artwork" />
+                <span className={feedback.visuallyHidden}>
+                  Choosing another record…
+                </span>
               </div>
             )}
           </div>
