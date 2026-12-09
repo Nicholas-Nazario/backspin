@@ -205,6 +205,28 @@ try {
   await expect(result.getByRole("status")).toHaveText(
     "Choosing another record…",
   );
+  const shuffle = page.getByTestId("shuffle-deck");
+  await expect(shuffle).toBeVisible();
+  const frontRecords = await shuffle.evaluate((node) => {
+    const sleeves = [...node.children];
+    const fronts = [0, 650, 1250].map((time) => {
+      sleeves.forEach((sleeve) =>
+        sleeve.getAnimations().forEach((animation) => {
+          animation.pause();
+          animation.currentTime = time;
+        }),
+      );
+      const layers = sleeves.map((sleeve) =>
+        Number(getComputedStyle(sleeve).zIndex),
+      );
+      return layers.indexOf(Math.max(...layers));
+    });
+    sleeves.forEach((sleeve) =>
+      sleeve.getAnimations().forEach((animation) => animation.play()),
+    );
+    return fronts;
+  });
+  assert.equal(new Set(frontRecords).size, 3);
   await expect(page.getByTestId("vinyl-button")).toHaveCount(0);
   await expect(result).toBeVisible();
   await expect(result.getByRole("heading")).toHaveCount(0);
@@ -235,6 +257,7 @@ try {
     fullPage: true,
   });
   await page.clock.fastForward(2200);
+  await expect(shuffle).toHaveCount(0);
   await expect(result.getByRole("heading")).not.toHaveText(first);
   assert.notEqual(await result.getByRole("heading").innerText(), first);
   await page
