@@ -5,12 +5,21 @@ import {
 } from "@phosphor-icons/react";
 import { useId, useState, type ReactNode } from "react";
 import type { RecentPick, ShelfPick } from "../../lib/recent-recommendation";
+import {
+  featuredPickCount,
+  rankExplorePicks,
+  type ExploreMode,
+} from "../../lib/explore-ranking";
 import { sharedGenreLabels } from "../../lib/genre-labels";
 import { Cover } from "../collection/record-card";
 import interaction from "../components/interaction.module.css";
 import styles from "./explore-picks.module.css";
 
-const initialPickCount = 5;
+const exploreModes = {
+  close: "Stay close",
+  branch: "Branch out",
+  further: "Go further",
+} as const;
 const sourcesPerPage = 3;
 
 export function ExploreResults({
@@ -22,6 +31,8 @@ export function ExploreResults({
   onShelf: ShelfPick[];
   username: string;
 }) {
+  const [mode, setMode] = useState<ExploreMode>("branch");
+  const modeId = useId();
   return (
     <>
       {recommended.length > 0 && (
@@ -31,8 +42,26 @@ export function ExploreResults({
               ? `Recommended from ${username}’s collection`
               : "Recommended from Your Collection"
           }
-          picks={recommended}
-          renderPick={(pick) => <ShelfConnection pick={pick} />}
+          picks={rankExplorePicks(recommended, mode)}
+          controls={
+            <fieldset className={styles.exploreModes}>
+              <legend className={styles.loadingAnnouncement}>
+                How far should picks stray?
+              </legend>
+              {Object.entries(exploreModes).map(([value, label]) => (
+                <label key={value}>
+                  <input
+                    type="radio"
+                    name={modeId}
+                    checked={mode === value}
+                    onChange={() => setMode(value as ExploreMode)}
+                  />
+                  <span>{label}</span>
+                </label>
+              ))}
+            </fieldset>
+          }
+          renderPick={(pick) => <ShelfConnection key={mode} pick={pick} />}
         />
       )}
       {onShelf.length > 0 && (
@@ -64,27 +93,30 @@ function MatchList<Pick extends ShelfPick>({
   title,
   subtitle,
   picks,
+  controls,
   listClass,
   renderPick,
 }: {
   title: string;
   subtitle?: string;
   picks: Pick[];
+  controls?: ReactNode;
   listClass?: string;
   renderPick: (pick: Pick) => ReactNode;
 }) {
   const [showAll, setShowAll] = useState(false);
-  const visiblePicks = showAll ? picks : picks.slice(0, initialPickCount);
+  const visiblePicks = showAll ? picks : picks.slice(0, featuredPickCount);
   return (
     <section className={styles.matchSection} aria-label={title}>
       <h3>{title}</h3>
       {subtitle && <p className={styles.matchSubtitle}>{subtitle}</p>}
+      {controls}
       <ol className={`${styles.exploreResults} ${listClass ?? ""}`}>
         {visiblePicks.map((pick) => (
           <li key={pick.key}>{renderPick(pick)}</li>
         ))}
       </ol>
-      {!showAll && picks.length > initialPickCount && (
+      {!showAll && picks.length > featuredPickCount && (
         <button className={interaction.filled} onClick={() => setShowAll(true)}>
           Show all matches
         </button>

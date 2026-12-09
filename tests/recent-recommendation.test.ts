@@ -2,6 +2,7 @@ import { albumKey } from "../lib/album-matching";
 
 import assert from "node:assert/strict";
 import test from "node:test";
+import { rankExplorePicks } from "../lib/explore-ranking";
 import type { Entry } from "../lib/collection";
 import {
   recentRecommendations,
@@ -205,4 +206,71 @@ test("a stronger three-day-old match can outrank the latest play", () => {
     ).recommended.map(({ entry }) => entry.id);
   assert.deepEqual(rank("2026-11-19T16:00:00Z"), [2, 1]);
   assert.deepEqual(rank("2026-11-13T16:00:00Z"), [1, 2]);
+});
+
+test("Explore modes preserve close order, diversify the first five, and surface specific connections", () => {
+  const shelf = [
+    record(1, "Brasilian Skies", "Masayoshi Takanaka", ["Jazz-Funk"]),
+    ...Array.from({ length: 5 }, (_, index) =>
+      record(index + 3, `Jazz-Funk ${index}`, "Masayoshi Takanaka", [
+        "Jazz-Funk",
+      ]),
+    ),
+    record(8, "Ambient match", "Steve Roach", ["Ambient"]),
+    record(9, "Cross-artist ambient", "Other Artist", ["Ambient"]),
+    record(10, "Structures from Silence", "Steve Roach", ["Ambient"]),
+  ];
+  const { recommended, onShelf } = recentRecommendations(shelf, plays, years);
+  const detailed = recommended.map((pick) => ({
+    ...pick,
+    matches: pick.matches.map((match) => ({
+      ...match,
+      styleTier: match.sharedStyles.includes("Ambient") ? 0 : 2,
+    })),
+  }));
+  const top = (mode: "close" | "branch" | "further") =>
+    rankExplorePicks(detailed, mode).slice(0, 5);
+  assert.equal(rankExplorePicks(detailed, "close"), detailed);
+  assert.ok(top("close").every(({ entry }) => entry.id <= 7));
+  assert.ok(top("branch").some(({ entry }) => entry.id === 8));
+  const discoveryFixture = detailed
+    .filter(({ entry }) => entry.id !== 8)
+    .map((pick) => {
+      if (pick.entry.id === 9) return pick;
+      return {
+        ...pick,
+        entry: {
+          ...pick.entry,
+          basic_information: {
+            ...pick.entry.basic_information,
+            artists: [{ name: pick.key }],
+          },
+        },
+        matches: pick.matches.map((match) => ({
+          ...match,
+          play: { ...match.play, albumId: pick.key },
+          sharedStyles: [pick.key],
+        })),
+      };
+    });
+  const branch = rankExplorePicks(discoveryFixture, "branch").slice(0, 5);
+  assert.ok(!branch.some(({ entry }) => entry.id === 9));
+  const discovery = rankExplorePicks(discoveryFixture, "further")
+    .slice(0, 5)
+    .find(({ entry }) => entry.id === 9);
+  assert.equal(discovery?.matches[0].play.albumId, "ambient");
+  assert.deepEqual(
+    onShelf.map(({ entry }) => entry.id),
+    [1, 10],
+  );
+
+  for (const mode of ["close", "branch", "further"] as const) {
+    const shortShelf = detailed.slice(0, 2);
+    const reranked = rankExplorePicks(shortShelf, mode);
+    assert.equal(reranked.length, 2);
+    assert.deepEqual(
+      new Set(reranked.map(({ key }) => key)),
+      new Set(shortShelf.map(({ key }) => key)),
+    );
+  }
 });

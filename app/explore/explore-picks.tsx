@@ -11,11 +11,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import type { listeningRecommendations } from "../../lib/listening-recommendations";
 import { originalYear } from "../../lib/collection";
-import {
-  CollectionFeedback,
-  Feedback,
-  LoadingIndicator,
-} from "../components/feedback";
+import { CollectionFeedback, Feedback } from "../components/feedback";
 import { YearStatus } from "../collection/year-status";
 import { useCollectionSource } from "../collection/collection-source";
 import { useCollection } from "../collection/use-collection";
@@ -135,9 +131,13 @@ function ListeningCollectionPicks({
             className={`${interaction.quiet} ${styles.refreshPicks}`}
             onClick={() => load(true)}
             disabled={!canPick || picksLoading}
+            aria-busy={picksLoading || undefined}
           >
             <ArrowClockwiseIcon size={18} aria-hidden="true" />
-            Refresh picks
+            <span className={styles.refreshLabel}>
+              <span aria-hidden={picksLoading || undefined}>Refresh picks</span>
+              {picksLoading && <span>Refreshing…</span>}
+            </span>
           </button>
         )}
       </div>
@@ -201,19 +201,12 @@ function ListeningCollectionPicks({
           </span>
         </div>
       )}
-      <div
-        role="status"
-        className={results ? styles.pickRefreshStatus : undefined}
-      >
-        {picksLoading && results && (
-          <LoadingIndicator>Refreshing picks…</LoadingIndicator>
-        )}
+      <div role="status" className={styles.loadingAnnouncement}>
+        {picksLoading && results && "Refreshing picks…"}
         {status.phase === "ready" &&
           (status.results.recommended.length > 0 ||
             status.results.onShelf.length > 0) && (
-            <span className={styles.loadingAnnouncement}>
-              Your picks are ready.
-            </span>
+            <span>Your picks are ready.</span>
           )}
       </div>
       <div>
@@ -230,7 +223,7 @@ function ListeningCollectionPicks({
           </Feedback>
         )}
         {results?.newestListen && (
-          <p>
+          <p className={styles.newestListen}>
             Latest listen received ·{" "}
             <time dateTime={results.newestListen}>
               {new Date(results.newestListen).toLocaleString()}

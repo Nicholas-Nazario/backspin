@@ -44,6 +44,7 @@ export type RecentPick = ShelfPick & {
   > & {
     musicBrainzGenres?: string[];
     genreLabels?: string[];
+    styleTier?: number;
   })[];
 };
 
