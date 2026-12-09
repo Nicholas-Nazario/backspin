@@ -10,14 +10,32 @@ export function Cover({
   entry: Entry;
   fullArtwork?: boolean;
 }) {
+  const { title, cover_image, thumb } = entry.basic_information;
+  return (
+    <RecordArtwork
+      title={title}
+      artworkUrl={cover_image || thumb}
+      fullArtwork={fullArtwork}
+    />
+  );
+}
+
+export function RecordArtwork({
+  title,
+  artworkUrl,
+  fullArtwork = false,
+}: {
+  title: string;
+  artworkUrl?: string;
+  fullArtwork?: boolean;
+}) {
   const [failed, setFailed] = useState(false);
-  const b = entry.basic_information;
   return (
     <div className={`${styles.art} ${fullArtwork ? styles.fullArtwork : ""}`}>
-      {!failed && (b.cover_image || b.thumb) ? (
+      {!failed && artworkUrl ? (
         <img
-          src={b.cover_image || b.thumb}
-          alt={"Cover of " + b.title}
+          src={artworkUrl}
+          alt={"Cover of " + title}
           loading={fullArtwork ? "eager" : "lazy"}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}

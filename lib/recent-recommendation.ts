@@ -1,8 +1,16 @@
-import { albumKey, artistKey, artistKeys, normalize } from "./album-matching";
+import { albumKey, artistKey, artistKeys } from "./album-matching";
 import { originalYear, workKey, type Entry } from "./collection";
 import type { YearContext } from "./recommendation";
 
-export const genreMatchYearWindow = 5;
+import {
+  albumConnection,
+  connectionSources,
+  supportedConnectionScore,
+  type AlbumMetadata,
+  type Connection,
+} from "./album-connections";
+
+export { genreMatchYearWindow } from "./album-connections";
 const recencyHalfWeightDays = 3;
 
 export type RecentPlay = {
@@ -13,12 +21,6 @@ export type RecentPlay = {
   playedAt: string;
   artworkUrl?: string;
 };
-
-export type Connection =
-  | { kind: "album" }
-  | { kind: "style"; styles: string[] }
-  | { kind: "genre-era"; genres: string[] }
-  | { kind: "artist"; artists: string[] };
 
 type AlbumMatch = {
   entry: Entry;
@@ -48,11 +50,7 @@ export type RecentPick = ShelfPick & {
   })[];
 };
 
-export type CatalogAlbum = {
-  styles: string[];
-  genres: string[];
-  year: number | null;
-};
+export type CatalogAlbum = AlbumMetadata;
 
 export function missingCatalogAlbums(entries: Entry[], plays: RecentPlay[]) {
   const owned = new Set(
@@ -116,77 +114,33 @@ export function recentRecommendations(
     const metadata = seeds.length
       ? seeds
       : [catalog.get(key)].filter((album) => album !== undefined);
-    const seedStyles = new Set(
-      metadata.flatMap((album) => album.styles.map(normalize)),
-    );
-    const seedGenres = new Set(
-      metadata.flatMap((album) => album.genres.map(normalize)),
-    );
-    const knownSourceYear =
-      metadata.find((album) => album.year !== null)?.year ?? null;
+    const source = connectionSources(metadata);
     const days = (newest - Date.parse(play.playedAt)) / 86400000;
     const weight =
       (1 + 0.1 * Math.min(count - 1, 2)) / (1 + days / recencyHalfWeightDays);
     const albumMatches = new Map<string, AlbumMatch>();
 
     for (const record of records) {
-      const shared = [
-        ...new Set(
-          record.styles.filter((style) => seedStyles.has(normalize(style))),
-        ),
-      ];
       const sharedArtists = play.artists.filter((name) => {
         const key = artistKey(name);
         return artists.includes(key) && record.artists.includes(key);
       });
-      const exact = seedKeys.has(record.key);
-      const year = record.year;
-      const nearbyYear =
-        year === null
-          ? undefined
-          : metadata.find(
-              (album) =>
-                album.year !== null &&
-                Math.abs(year - album.year) <= genreMatchYearWindow,
-            )?.year;
-      const nearby = nearbyYear != null;
-      const sharedGenres = record.genres.filter((genre) =>
-        seedGenres.has(normalize(genre)),
+      const match = albumConnection(
+        record,
+        source,
+        sharedArtists,
+        seedKeys.has(record.key),
       );
-      const genreEra =
-        nearby && sharedGenres.length
-          ? {
-              kind: "genre-era" as const,
-              genres: sharedGenres,
-            }
-          : null;
-      const score =
-        weight *
-        (exact
-          ? 5
-          : 2 * Math.min(shared.length, 3) +
-            (sharedArtists.length ? 1.5 : 0) +
-            (genreEra ? 1 : 0) +
-            (nearby ? 0.5 : 0));
-      const connection: Connection | null = exact
-        ? { kind: "album" }
-        : shared.length
-          ? { kind: "style", styles: shared }
-          : sharedArtists.length
-            ? { kind: "artist", artists: sharedArtists }
-            : genreEra;
-      if (!connection) continue;
+      if (!match) continue;
+      const score = weight * match.score;
       const previous = albumMatches.get(record.key);
       if (!previous || score > previous.score) {
         albumMatches.set(record.key, {
           entry: record.entry,
           play,
-          connection,
-          sharedStyles: shared,
-          sharedGenres,
+          ...match,
           score,
-          sourceYear: nearbyYear ?? knownSourceYear,
-          recordYear: year,
+          recordYear: record.year,
         });
       }
     }
@@ -210,8 +164,7 @@ export function recentRecommendations(
     const [strongest, ...supporting] = matches;
     const support = supporting.reduce((sum, match) => sum + match.score, 0);
     // Keep the strongest link decisive and limit the contribution of weaker evidence.
-    const score =
-      strongest.score + Math.min(strongest.score * 0.2, support * 0.1);
+    const score = supportedConnectionScore(strongest.score, support);
     ranked.push({
       pick: {
         key,

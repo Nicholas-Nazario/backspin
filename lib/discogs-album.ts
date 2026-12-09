@@ -1,5 +1,9 @@
 import { z } from "zod";
-import { albumTitle, artistKey, artistKeys, normalize } from "./album-matching";
+import {
+  albumTitle,
+  artistKeys,
+  matchesDiscogsAlbumTitle,
+} from "./album-matching";
 import { request, type Token } from "./discogs";
 import { snapshotCatalogAlbum } from "./discogs-master-index";
 import { createCatalogCache } from "./discogs-cache";
@@ -126,23 +130,15 @@ function matchAlbum(
   artists: string[],
 ): CatalogAlbum | null {
   const { results } = z.object({ results: z.array(z.unknown()) }).parse(value);
-  const expectedCredit = artistKey(artists.join(" "));
-  const expectedTitle = normalize(album);
   const matches = new Map<number, z.infer<typeof resultSchema>>();
   for (const result of results) {
     const parsed = resultSchema.safeParse(result);
-    if (!parsed.success) continue;
-    const candidate = parsed.data;
-    const parts = candidate.title.split(" - ");
-    const matchesCredit = parts
-      .slice(1)
-      .some(
-        (_, index) =>
-          artistKey(parts.slice(0, index + 1).join(" - ")) === expectedCredit &&
-          normalize(albumTitle(parts.slice(index + 1).join(" - "))) ===
-            expectedTitle,
-      );
-    if (matchesCredit) matches.set(candidate.id, candidate);
+    if (
+      parsed.success &&
+      matchesDiscogsAlbumTitle(parsed.data.title, album, artists)
+    ) {
+      matches.set(parsed.data.id, parsed.data);
+    }
   }
   if (matches.size !== 1) return null;
   const match = [...matches.values()][0];
