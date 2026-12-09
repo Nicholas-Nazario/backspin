@@ -2,25 +2,45 @@
 
 import { ArrowUpRightIcon } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type {
   ShopMode,
   ShopRecommendations,
 } from "../../lib/shop-recommendations";
 import { RecordArtwork } from "../collection/record-card";
 import { useCollectionSource } from "../collection/collection-source";
-import { Feedback, LoadingIndicator } from "../components/feedback";
+import { Feedback } from "../components/feedback";
 import { HelpDialog } from "../components/help-dialog";
 import { SegmentedControl } from "../components/segmented-control";
 import interaction from "../components/interaction.module.css";
 import styles from "./shop.module.css";
 import { shopPickLimit } from "../../lib/shop-limits";
+import { ShopCrateLoader } from "./shop-crate-loader";
 import { useShopPicks } from "./use-shop-picks";
 
 const shopModes = [
   { value: "recent", label: "Recent plays" },
   { value: "recommendations", label: "Recommendations" },
 ] as const;
+
+const stickerColors = [
+  "orange",
+  "yellow",
+  "peach",
+  "blue",
+  "green",
+  "lilac",
+] as const;
+type StickerColor = (typeof stickerColors)[number];
+
+function shuffleStickerColors() {
+  const colors = [...stickerColors];
+  for (let index = colors.length - 1; index > 0; index--) {
+    const swap = Math.floor(Math.random() * (index + 1));
+    [colors[index], colors[swap]] = [colors[swap], colors[index]];
+  }
+  return colors;
+}
 
 export function Shop({ listener }: { listener?: string }) {
   const source = useCollectionSource();
@@ -93,7 +113,17 @@ function ShopPicks({
 }) {
   const { statuses, load, stop } = useShopPicks(username, connected);
   const [maxPrice, setMaxPrice] = useState("");
+  const [palette] = useState(shuffleStickerColors);
   const status = statuses[mode];
+  const stamped = useRef(new Set<ShopMode>());
+  const stampFirstPrice = useCallback(
+    (node: HTMLElement | null) => {
+      if (!node || stamped.current.has(mode)) return;
+      node.dataset.stamp = "true";
+      stamped.current.add(mode);
+    },
+    [mode],
+  );
 
   if (mode === "recent" && !connected)
     return (
@@ -119,16 +149,18 @@ function ShopPicks({
         />
         <span>USD</span>
       </label>
-      {result && <ShopResults result={result} ceiling={ceiling} />}
+      {result && (
+        <ShopResults
+          key={mode}
+          result={result}
+          ceiling={ceiling}
+          palette={palette}
+          stampFirstPrice={stampFirstPrice}
+        />
+      )}
       {!status || status.phase === "loading" ? (
         <div className={styles.actions}>
-          <span role="status">
-            <LoadingIndicator>
-              {result
-                ? "Checking more pressings…"
-                : "Checking vinyl pressings…"}
-            </LoadingIndicator>
-          </span>
+          <ShopCrateLoader compact={!!result?.picks.length} />
           {status && (
             <button
               className={interaction.quiet}
@@ -174,19 +206,23 @@ function ShopPicks({
 function ShopResults({
   result,
   ceiling,
+  palette,
+  stampFirstPrice,
 }: {
   result: ShopRecommendations;
   ceiling: number | null;
+  palette: StickerColor[];
+  stampFirstPrice: (node: HTMLElement | null) => void;
 }) {
   const { picks, warning, emptyReason } = result;
-  const visible =
-    ceiling === null
-      ? picks
-      : picks.filter(
-          ({ lowestAskingPrice }) =>
-            lowestAskingPrice.currency === "USD" &&
-            lowestAskingPrice.value <= ceiling,
-        );
+  const visible = picks
+    .map((pick, index) => ({ pick, color: palette[index % palette.length] }))
+    .filter(
+      ({ pick: { lowestAskingPrice } }) =>
+        ceiling === null ||
+        (lowestAskingPrice.currency === "USD" &&
+          lowestAskingPrice.value <= ceiling),
+    );
   const emptyMessages = {
     "no-matches":
       "No copies were listed for sale for the vinyl pressings checked.",
@@ -207,13 +243,24 @@ function ShopResults({
       ) : (
         <section aria-label="Vinyl picks">
           <ul className={styles.picks}>
-            {visible.map((pick) => (
+            {visible.map(({ pick, color }, index) => (
               <li key={pick.id} className={styles.pick}>
                 <div className={styles.album}>
-                  <RecordArtwork
-                    title={pick.title}
-                    artworkUrl={pick.artworkUrl ?? undefined}
-                  />
+                  <div className={styles.sleeve}>
+                    <RecordArtwork
+                      title={pick.title}
+                      artworkUrl={pick.artworkUrl ?? undefined}
+                    />
+                    <div
+                      className={styles.priceSticker}
+                      data-color={color}
+                      ref={index === 0 ? stampFirstPrice : undefined}
+                    >
+                      <span>From</span>
+                      <strong>{askingPrice(pick.lowestAskingPrice)}</strong>
+                      <span>{pick.lowestAskingPrice.currency}</span>
+                    </div>
+                  </div>
                   <h4>{pick.title}</h4>
                   <p>{pick.artists.join(", ")}</p>
                 </div>
@@ -226,9 +273,7 @@ function ShopResults({
                   <p>
                     {pick.copiesForSale}{" "}
                     {pick.copiesForSale === 1 ? "copy" : "copies"} listed on
-                    Discogs · from{" "}
-                    <strong>{askingPrice(pick.lowestAskingPrice)}</strong>{" "}
-                    before shipping
+                    Discogs · price before shipping
                   </p>
                   <p className={styles.reason}>
                     {pick.reason.kind === "recent"
@@ -258,13 +303,12 @@ function askingPrice({
   value,
   currency,
 }: ShopRecommendations["picks"][number]["lowestAskingPrice"]) {
-  const amount = new Intl.NumberFormat(undefined, {
+  return new Intl.NumberFormat(undefined, {
     style: "currency",
     currency,
     currencyDisplay: "narrowSymbol",
     minimumFractionDigits: Number.isInteger(value) ? 0 : undefined,
   }).format(value);
-  return `${amount} ${currency}`;
 }
 
 function collectionReason(
